@@ -1,824 +1,338 @@
-import { useState, useEffect, useRef } from "react";
+import { useMemo, useState } from "react";
 import {
-  HashRouter,
-  Routes,
-  Route,
-  useNavigate,
-  useLocation,
-  Link,
-} from "react-router-dom";
-import {
-  FolderOpen,
-  LayoutDashboard,
-  Search,
-  Star,
-  Sun,
-  Moon,
-  Settings,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ChevronDown,
-  ChevronRight,
-  Plus,
-  ArrowRight,
-  ArrowUpRight,
-  Grid2X2,
-  List,
-  Clock3,
-  Sparkles,
-  ShieldCheck,
-  LayoutGrid,
-  X,
-  Menu,
-  Check,
-  Lock,
   CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clipboard,
+  FileText,
+  Filter,
+  LogIn,
+  LogOut,
+  Plus,
+  Search,
+  StickyNote,
+  Trash2,
+  X,
 } from "lucide-react";
-import type { StudioData, WebApp } from "./types";
+import type { StudioData } from "./types";
 import { localRepository } from "./lib/storage";
-import { seed } from "./data/seed";
-import Icon from "./components/Icon";
-import AppCard from "./components/AppCard";
-import AppEditor from "./components/AppEditor";
-import Admin from "./components/Admin";
-import Runner from "./components/Runner";
-import DailyCalendar from "./components/DailyCalendar";
-import DailySync from "./components/DailySync";
 import { useDailySync } from "./lib/useDailySync";
-import WeeklyJournal from "./components/WeeklyJournal";
-import { SectionTitle, Empty } from "./components/WorkspaceUI";
 import "./styles.css";
-function load() {
-  try {
-    return { data: localRepository.load(), error: "" };
-  } catch {
-    return {
-      data: seed(),
-      error:
-        "저장 데이터를 읽을 수 없습니다. 원본을 보존하기 위해 저장을 멈췄습니다. 관리자에서 백업을 가져오거나 초기 복원을 선택해 주세요.",
-    };
-  }
+
+const CATEGORIES = ["����", "����", "��ȹ", "��������1", "��������2", "����", "��Ÿ����", "����"] as const;
+const KINDS = ["����", "����", "����", "�޸�(����x)"] as const;
+type Kind = (typeof KINDS)[number];
+type Entry = {
+  id: string;
+  kind: Kind;
+  category: string;
+  workName: string;
+  content: string;
+  time: string;
+  status: string;
+  done: boolean;
+  memo: string;
+};
+type DayLog = { marker: "ocean-work-log-v1"; journal: string; entries: Entry[] };
+const EMPTY_DAY: DayLog = { marker: "ocean-work-log-v1", journal: "", entries: [] };
+
+function dateKey(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
-const initial = load();
-function Frame() {
-  const sync = useDailySync();
-  const [data, setData] = useState<StudioData>(initial.data),
-    [error, setError] = useState(initial.error),
-    [blocked, setBlocked] = useState(!!initial.error),
-    [toast, setToast] = useState("");
-  const [collapsed, setCollapsed] = useState(false),
-    [mobile, setMobile] = useState(false),
-    [expanded, setExpanded] = useState<string[]>([]),
-    [query, setQuery] = useState(""),
-    [view, setView] = useState("grid"),
-    [editor, setEditor] = useState<WebApp | null | undefined>(),
-    [theme, setTheme] = useState(() => {
-      try {
-        return localStorage.getItem("teacher-studio:theme") || "light";
-      } catch {
-        return "light";
-      }
-    });
-  const location = useLocation(),
-    navigate = useNavigate(),
-    searchRef = useRef<HTMLInputElement>(null);
-  const [filter, setFilter] = useState("all");
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem("teacher-studio:theme", theme);
-    } catch {}
-  }, [theme]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 5000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  useEffect(() => {
-    setMobile(false);
-    setFilter("all");
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
-  useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
-        e.preventDefault();
-        searchRef.current?.focus();
-      }
-      if (e.key === "Escape") {
-        setMobile(false);
-        setQuery("");
-      }
+function parseDay(raw?: string): DayLog {
+  if (!raw) return { ...EMPTY_DAY, entries: [] };
+  try {
+    const parsed = JSON.parse(raw) as Partial<DayLog>;
+    if (parsed.marker === "ocean-work-log-v1" && Array.isArray(parsed.entries)) {
+      return {
+        marker: "ocean-work-log-v1",
+        journal: typeof parsed.journal === "string" ? parsed.journal : "",
+        entries: parsed.entries.filter((entry): entry is Entry =>
+          !!entry && typeof entry.id === "string" && typeof entry.workName === "string"
+        ),
+      };
     }
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, []);
-  function commit(next: StudioData, recover = false) {
-    if (blocked && !recover) {
-      setToast("저장 오류를 먼저 관리자에서 해결해 주세요.");
+  } catch { /* Older records were plain text; keep them as journal notes. */ }
+  return { marker: "ocean-work-log-v1", journal: raw, entries: [] };
+}
+function packDay(day: DayLog) {
+  return JSON.stringify({ marker: "ocean-work-log-v1", journal: day.journal, entries: day.entries });
+}
+function weekday(date: string) {
+  const d = new Date(date + "T12:00:00");
+  return ["��", "��", "ȭ", "��", "��", "��", "��"][d.getDay()];
+}
+function newId() {
+  return globalThis.crypto?.randomUUID?.() || "item-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+}
+function blankEntry(date: string): Entry {
+  return { id: newId(), kind: "����", category: "����", workName: "", content: "", time: "", status: "������", done: false, memo: "" };
+}
+function cleanCell(value: string) {
+  return value.replace(/\t/g, " ").replace(/\r?\n/g, " / ");
+}
+function initialData(): StudioData {
+  return localRepository.load();
+}
+
+export default function App() {
+  const sync = useDailySync();
+  const [data, setData] = useState<StudioData>(() => initialData());
+  const [month, setMonth] = useState(dateKey().slice(0, 7));
+  const [category, setCategory] = useState("��ü");
+  const [kind, setKind] = useState("��ü");
+  const [query, setQuery] = useState("");
+  const [editor, setEditor] = useState<{ date: string; entry: Entry } | null>(null);
+  const [journalDate, setJournalDate] = useState<string | null>(null);
+  const [journalDraft, setJournalDraft] = useState("");
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const daySource = sync.user && sync.ready ? sync.notes : (data.dailyNotes || {});
+  const logs = useMemo(() => Object.fromEntries(
+    Object.entries(daySource).map(([date, raw]) => [date, parseDay(raw)])
+  ) as Record<string, DayLog>, [daySource]);
+  const allRows = Object.entries(logs).flatMap(([date, day]) =>
+    day.entries.map((entry) => ({ ...entry, date }))
+  ).sort((a, b) => b.date.localeCompare(a.date) || a.workName.localeCompare(b.workName, "ko"));
+  const months = Array.from(new Set([dateKey().slice(0, 7), ...allRows.map((row) => row.date.slice(0, 7))])).sort().reverse();
+  const visibleRows = allRows.filter((row) =>
+    (month === "��ü" || row.date.startsWith(month)) &&
+    (category === "��ü" || row.category === category) &&
+    (kind === "��ü" || row.kind === kind) &&
+    (!query || [row.workName, row.content, row.memo, row.category].join(" ").toLowerCase().includes(query.toLowerCase()))
+  );
+  const todayRows = allRows.filter((row) => row.date === dateKey());
+  const openCount = allRows.filter((row) => row.kind === "����" && !row.done).length;
+  const monthCount = allRows.filter((row) => row.date.startsWith(dateKey().slice(0, 7))).length;
+
+  async function saveDay(date: string, day: DayLog) {
+    const packed = packDay(day);
+    if (packed.length > 9500) {
+      setNotice("�Ϸ� ����� �ʹ� ��ϴ�. ����� ���� ������ ������ ������ �ּ���.");
       return false;
     }
+    if (sync.user) {
+      const ok = await sync.save(date, packed);
+      if (ok) setNotice("����� �����߽��ϴ�.");
+      return ok;
+    }
     try {
+      const next = { ...data, dailyNotes: { ...(data.dailyNotes || {}), [date]: packed } };
       localRepository.save(next);
       setData(next);
-      setError("");
-      setBlocked(false);
+      setNotice("�� �������� �����߽��ϴ�.");
       return true;
     } catch {
-      setError(
-        "데이터를 저장하지 못했습니다. 브라우저 저장 공간과 개인정보 설정을 확인해 주세요. 변경 사항은 저장되지 않았습니다.",
-      );
+      setNotice("�������� ���߽��ϴ�. �Է� ������ �״�� ���� �ֽ��ϴ�.");
       return false;
     }
   }
-  function favorite(a: WebApp) {
-    commit({
-      ...data,
-      apps: data.apps.map((n) =>
-        n.id === a.id ? { ...n, favorite: !n.favorite } : n,
-      ),
+  async function saveEntry() {
+    if (!editor || saving || !editor.entry.workName.trim()) return;
+    setSaving(true);
+    const day = logs[editor.date] || { ...EMPTY_DAY, entries: [] };
+    const exists = day.entries.some((row) => row.id === editor.entry.id);
+    const nextEntries = exists
+      ? day.entries.map((row) => row.id === editor.entry.id ? editor.entry : row)
+      : [editor.entry, ...day.entries];
+    const ok = await saveDay(editor.date, { ...day, entries: nextEntries });
+    if (ok) setEditor(null);
+    setSaving(false);
+  }
+  async function toggleDone(date: string, id: string) {
+    const day = logs[date];
+    if (!day) return;
+    const next = day.entries.map((row) => row.id !== id ? row : {
+      ...row,
+      done: !row.done,
+      status: row.done ? "������" : "�Ϸ�",
     });
+    await saveDay(date, { ...day, entries: next });
   }
-  function open(a: WebApp, tab: boolean) {
-    commit({
-      ...data,
-      recent: [
-        { appId: a.id, usedAt: new Date().toISOString() },
-        ...data.recent.filter((r) => r.appId !== a.id),
-      ].slice(0, 30),
-    });
-    if (tab) window.open(a.url, "_blank", "noopener,noreferrer");
-    else navigate(`/run/${a.id}`);
+  async function removeEntry(date: string, id: string) {
+    if (!confirm("�� ���� ����� �����ұ��?")) return;
+    const day = logs[date];
+    if (!day) return;
+    await saveDay(date, { ...day, entries: day.entries.filter((row) => row.id !== id) });
   }
-  const mainCats = data.categories
-      .filter((c) => !c.parentId)
-      .sort((a, b) => a.order - b.order),
-    visible = data.apps
-      .filter((a) => a.visible)
-      .sort((a, b) => a.order - b.order),
-    favorites = visible.filter((a) => a.favorite);
-  const categoryId = location.pathname.startsWith("/category/")
-    ? decodeURIComponent(location.pathname.split("/")[2])
-    : null;
-  const category = data.categories.find((c) => c.id === categoryId);
-  const title =
-    location.pathname === "/calendar"
-      ? "하루 기록"
-      : location.pathname === "/admin"
-        ? "워크스페이스 관리"
-        : location.pathname === "/favorites"
-          ? "즐겨찾기"
-          : location.pathname === "/recent"
-            ? "최근 사용"
-            : category?.name || "대시보드";
-  const isHome = location.pathname === "/";
-  const browse = query || !isHome;
-  const searched = visible.filter((a) =>
-    `${a.name} ${a.description} ${data.categories.find((c) => c.id === a.categoryId)?.name}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
-  let apps = searched;
-  if (categoryId)
-    apps = apps.filter(
-      (a) =>
-        a.categoryId === categoryId ||
-        data.categories.find((c) => c.id === a.categoryId)?.parentId ===
-          categoryId,
-    );
-  if (location.pathname === "/favorites") apps = apps.filter((a) => a.favorite);
-  if (location.pathname === "/recent")
-    apps = data.recent
-      .map((r) => searched.find((a) => a.id === r.appId))
-      .filter((a): a is WebApp => !!a);
-  if (filter !== "all")
-    apps = apps.filter(
-      (a) =>
-        a.categoryId === filter ||
-        data.categories.find((c) => c.id === a.categoryId)?.parentId === filter,
-    );
-  const recent = data.recent
-    .map((r) => visible.find((a) => a.id === r.appId))
-    .filter((a): a is WebApp => !!a)
-    .slice(0, 3);
-  function categoryName(a: WebApp) {
-    return data.categories.find((c) => c.id === a.categoryId)?.name || "";
+  async function saveJournal() {
+    if (!journalDate || saving) return;
+    setSaving(true);
+    const day = logs[journalDate] || { ...EMPTY_DAY, entries: [] };
+    const ok = await saveDay(journalDate, { ...day, journal: journalDraft });
+    if (ok) setJournalDate(null);
+    setSaving(false);
   }
-  function cards(items: WebApp[]) {
-    return (
-      <div className={`app-grid ${view === "list" ? "list-view" : ""}`}>
-        {items.map((a) => (
-          <AppCard
-            key={a.id}
-            app={a}
-            category={categoryName(a)}
-            onFavorite={() => favorite(a)}
-            onOpen={(tab) => open(a, tab)}
-            list={view === "list"}
-          />
-        ))}
-      </div>
+  function openJournal(date = dateKey()) {
+    setJournalDate(date);
+    setJournalDraft(logs[date]?.journal || "");
+  }
+  function exportTsv() {
+    const lines = visibleRows.map((row) => [
+      row.date, weekday(row.date), row.kind, row.category, row.workName,
+      row.done ? "TRUE" : "FALSE", row.content, row.time, row.status, "", row.memo,
+    ].map(cleanCell).join("\t"));
+    const tsv = lines.join("\n");
+    void navigator.clipboard.writeText(tsv).then(
+      () => setNotice("���� ����� ��Ʈ�� �ٿ����� �� �ֵ��� �����߽��ϴ�."),
+      () => setNotice("���� ������ �����ϴ�. ������ �ּ�â�� ���� ������ Ȯ���� �ּ���."),
     );
   }
+  function createEntry(date = dateKey()) {
+    setEditor({ date, entry: blankEntry(date) });
+  }
+  function startEdit(date: string, entry: Entry) {
+    setEditor({ date, entry: { ...entry } });
+  }
+  const connected = sync.user ? (sync.ready ? "Google ������ ����ȭ��" : "�¶��� ���� Ȯ�� ��") : "�� �������� ����";
+  const journalDays = Object.entries(logs).filter(([, day]) => day.journal.trim()).sort(([a], [b]) => b.localeCompare(a));
+
   return (
-    <div className={`studio ${collapsed ? "collapsed" : ""}`}>
-      <a className="skip-link" href="#main">
-        본문으로 이동
-      </a>
-      {mobile && (
-        <button
-          className="sidebar-overlay"
-          aria-label="메뉴 닫기"
-          onClick={() => setMobile(false)}
-        />
-      )}
-      <aside className={`sidebar ${mobile ? "mobile-open" : ""}`}>
-        <Link to="/" className="brand" aria-label="Teacher Studio 홈">
-          <span className="brand-symbol">
-            <PanelsMark />
-          </span>
-          <div>
-            <b>
-              Teacher Studio<span className="brand-dot">.</span>
-            </b>
-            <small>나의 교육 워크스페이스</small>
-          </div>
-        </Link>
-        <button className="workspace-switch" onClick={() => navigate("/admin")}>
-          <span className="avatar-small">T</span>
-          <div>
-            <b>나의 워크스페이스</b>
-            <small>Personal workspace</small>
-          </div>
-          <ChevronDown size={14} />
-        </button>
-        <div className="sidebar-label">WORKSPACE</div>
-        <nav aria-label="메인 메뉴">
-          <Link
-            className={`nav-item ${isHome ? "active" : ""}`}
-            to="/"
-            aria-label="대시보드"
-          >
-            <LayoutDashboard size={19} />
-            <span>대시보드</span>
-          </Link>
-          <Link
-            className={`nav-item ${location.pathname === "/favorites" ? "active" : ""}`}
-            to="/favorites"
-            aria-label="즐겨찾기"
-          >
-            <Star size={19} />
-            <span>즐겨찾기</span>
-            <small>{favorites.length}</small>
-          </Link>
-          <Link
-            className={`nav-item ${location.pathname === "/recent" ? "active" : ""}`}
-            to="/recent"
-            aria-label="최근 사용"
-          >
-            <Clock3 size={19} />
-            <span>최근 사용</span>
-          </Link>
-          <Link
-            className={`nav-item ${location.pathname === "/calendar" ? "active" : ""}`}
-            to="/calendar"
-            aria-label="하루 기록"
-          >
-            <CalendarDays size={19} />
-            <span>하루 기록</span>
-          </Link>
-          <div className="sidebar-label category-label">
-            MY COLLECTIONS{" "}
-            <button aria-label="메뉴 관리" onClick={() => navigate("/admin")}>
-              <Plus size={14} />
-            </button>
-          </div>
-          {mainCats.map((c) => (
-            <div className="nav-group" key={c.id}>
-              <div
-                className={`nav-category ${categoryId === c.id ? "selected" : ""}`}
-              >
-                <Link to={`/category/${c.id}`} aria-label={c.name}>
-                  <span className={`nav-colored ${c.color}`}>
-                    <Icon name={c.icon} size={18} />
-                  </span>
-                  <span>{c.name}</span>
-                </Link>
-                <button
-                  aria-label={`${c.name} 하위 메뉴 ${expanded.includes(c.id) ? "접기" : "펼치기"}`}
-                  aria-expanded={expanded.includes(c.id)}
-                  onClick={() => {
-                    if (collapsed) setCollapsed(false);
-                    setExpanded(
-                      expanded.includes(c.id)
-                        ? expanded.filter((n) => n !== c.id)
-                        : [...expanded, c.id],
-                    );
-                  }}
-                >
-                  {expanded.includes(c.id) ? (
-                    <ChevronDown size={14} />
-                  ) : (
-                    <ChevronRight size={14} />
-                  )}
+    <div className="work-app">
+      <header className="work-topbar">
+        <a className="work-brand" href="#/">
+          <span className="brand-mark"><CheckCircle2 size={20} /></span>
+          <span>������ �������<small>������ �޸� �Ѱ���</small></span>
+        </a>
+        <div className="top-actions">
+          <span className="save-state"><i />{connected}</span>
+          {sync.configured && !sync.checking && (
+            sync.user ? (
+              <>
+                <button className="quiet-button" onClick={() => void sync.importDevice(data.dailyNotes || {})} disabled={!sync.ready || sync.busy}>
+                  <Clipboard size={16} /> ��� ��� �ű��
                 </button>
-              </div>
-              {expanded.includes(c.id) && (
-                <div className="subnav">
-                  {data.categories
-                    .filter((s) => s.parentId === c.id)
-                    .sort((a, b) => a.order - b.order)
-                    .map((s) => (
-                      <Link
-                        className={categoryId === s.id ? "active" : ""}
-                        key={s.id}
-                        to={`/category/${s.id}`}
-                      >
-                        {s.name}
-                        <small>
-                          {visible.filter((a) => a.categoryId === s.id)
-                            .length || ""}
-                        </small>
-                      </Link>
-                    ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="studio-note">
-            <span>
-              <Sparkles size={15} />
-              작은 도구, 더 큰 가능성
-            </span>
-            <p>
-              수업과 일상의 아이디어가
-              <br />
-              자라는 나만의 공간.
-            </p>
-          </div>
-          <Link
-            className={`nav-item ${location.pathname === "/admin" ? "active" : ""}`}
-            to="/admin"
-            aria-label="설정 및 관리자"
-          >
-            <Settings size={18} />
-            <span>설정 및 관리자</span>
-          </Link>
-          <button
-            className="nav-item collapse-button"
-            aria-label={collapsed ? "사이드바 펼치기" : "사이드바 접기"}
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            {collapsed ? (
-              <PanelLeftOpen size={18} />
+                <button className="quiet-button" onClick={() => void sync.logout()} disabled={sync.busy}>
+                  <LogOut size={16} /> �α׾ƿ�
+                </button>
+              </>
             ) : (
-              <PanelLeftClose size={18} />
-            )}
-            <span>사이드바 접기</span>
-          </button>
-          <div className="profile">
-            <span className="avatar">T</span>
-            <div>
-              <b>선생님의 스튜디오</b>
-              <small>
-                <span className="green-dot" /> 개인용 로컬 모드
-              </small>
-            </div>
-            <Lock size={14} />
-          </div>
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <button
-              className="icon-button mobile-menu"
-              aria-label="메뉴 열기"
-              onClick={() => setMobile(true)}
-            >
-              <Menu size={21} />
-            </button>
-            <span className="breadcrumb-home">내 워크스페이스</span>
-            <ChevronRight size={13} />
-            <b>{title}</b>
-          </div>
-          <div className="header-actions">
-            <div className="global-search">
-              <Search size={17} />
-              <input
-                ref={searchRef}
-                aria-label="통합 검색"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="웹앱 검색..."
-              />
-              <kbd>⌘ K</kbd>
-              {query && (
-                <button aria-label="검색 지우기" onClick={() => setQuery("")}>
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-            <button
-              className="icon-button header-star"
-              aria-label="즐겨찾기 바로가기"
-              onClick={() => navigate("/favorites")}
-            >
-              <Star size={19} />
-            </button>
-            <button
-              className="icon-button"
-              aria-label={theme === "light" ? "다크 모드" : "라이트 모드"}
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            >
-              {theme === "light" ? <Moon size={19} /> : <Sun size={19} />}
-            </button>
-            <span className="header-divider" />
-            <button
-              className="avatar header-avatar"
-              aria-label="관리자 설정"
-              onClick={() => navigate("/admin")}
-            >
-              T
-            </button>
-          </div>
-        </header>
-        <main id="main">
-          {error && (
-            <div role="alert" className="error storage-error">
-              {error}
-              <button onClick={() => navigate("/admin")}>데이터 관리 →</button>
-            </div>
+              <button className="quiet-button" onClick={() => void sync.login()} disabled={sync.busy}>
+                <LogIn size={16} /> Google �α���
+              </button>
+            )
           )}
-          <DailySync sync={sync} deviceNotes={data.dailyNotes || {}} />
-          <Routes>
-            <Route
-              path="/calendar"
-              element={
-                sync.checking || (sync.user && !sync.loaded) ? (
-                  <p role="status">온라인 하루기록을 확인하고 있습니다…</p>
-                ) : (
-                  <DailyCalendar
-                    key={sync.user?.uid || "device"}
-                    notes={sync.user ? sync.notes : data.dailyNotes || {}}
-                    onSave={(date, note) => {
-                      if (sync.user) return sync.save(date, note);
-                      const dailyNotes = { ...data.dailyNotes };
-                      if (note.trim()) dailyNotes[date] = note;
-                      else delete dailyNotes[date];
-                      const ok = commit({ ...data, dailyNotes });
-                      if (ok)
-                        setToast(
-                          note.trim()
-                            ? "하루 기록을 저장했습니다."
-                            : "하루 기록을 삭제했습니다.",
-                        );
-                      return ok;
-                    }}
-                  />
-                )
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <Admin
-                  data={data}
-                  commit={commit}
-                  onAdd={() => setEditor(null)}
-                  onEdit={setEditor}
-                  notify={setToast}
-                />
-              }
-            />
-            <Route
-              path="/run/:id"
-              element={<Runner data={data} onOpen={open} />}
-            />
-            <Route
-              path="*"
-              element={
-                <>
-                  {!browse && (
-                    <>
-                      <div className="welcome-row">
-                        <div>
-                          <div className="date">
-                            <CalendarDays size={14} />
-                            {new Intl.DateTimeFormat("ko-KR", {
-                              timeZone: "Asia/Seoul",
-                              year: "numeric",
-                              month: "long",
-                              day: "numeric",
-                              weekday: "long",
-                            }).format(new Date())}
-                          </div>
-                          <h1>
-                            반가워요, 선생님 <span className="wave">✦</span>
-                          </h1>
-                        </div>
-                        <button
-                          className="primary"
-                          onClick={() => setEditor(null)}
-                        >
-                          <Plus size={17} />
-                          웹앱 추가
-                        </button>
-                      </div>
-                      {!sync.checking && (
-                        <WeeklyJournal
-                          notes={sync.user ? sync.notes : data.dailyNotes || {}}
-                        />
-                      )}
-                      <div className="overview">
-                        <div className="metric">
-                          <span className="metric-icon blue">
-                            <LayoutGrid size={20} />
-                          </span>
-                          <div>
-                            <small>전체 웹앱</small>
-                            <b>
-                              {data.apps.length}
-                              <span>개</span>
-                            </b>
-                          </div>
-                          <span className="metric-hint">나만의 도구 모음</span>
-                        </div>
-                        <div className="metric">
-                          <span className="metric-icon amber">
-                            <Star size={20} />
-                          </span>
-                          <div>
-                            <small>즐겨찾는 웹앱</small>
-                            <b>
-                              {favorites.length}
-                              <span>개</span>
-                            </b>
-                          </div>
-                          <button
-                            className="metric-arrow"
-                            aria-label="즐겨찾기 보기"
-                            onClick={() => navigate("/favorites")}
-                          >
-                            <ArrowUpRight size={18} />
-                          </button>
-                        </div>
-                        <div className="metric">
-                          <span className="metric-icon mint">
-                            <FolderOpen size={20} />
-                          </span>
-                          <div>
-                            <small>나의 컬렉션</small>
-                            <b>
-                              {mainCats.length}
-                              <span>개</span>
-                            </b>
-                          </div>
-                          <span className="metric-hint">
-                            배움과 일상을 연결
-                          </span>
-                        </div>
-                      </div>
-                      <section className="collection-section">
-                        <SectionTitle
-                          title="무엇을 시작해 볼까요?"
-                          sub="일과 수업에 맞는 컬렉션을 찾아보세요."
-                        />
-                        <div className="collection-grid">
-                          {mainCats.slice(0, 6).map((c) => (
-                            <Link
-                              className="collection-card"
-                              to={`/category/${c.id}`}
-                              key={c.id}
-                            >
-                              <span className={`app-icon ${c.color}`}>
-                                <Icon name={c.icon} size={22} />
-                              </span>
-                              <b>{c.name}</b>
-                              <small>
-                                {
-                                  visible.filter(
-                                    (a) =>
-                                      a.categoryId === c.id ||
-                                      data.categories.find(
-                                        (n) => n.id === a.categoryId,
-                                      )?.parentId === c.id,
-                                  ).length
-                                }
-                                개의 웹앱
-                              </small>
-                              <ArrowUpRight size={14} />
-                            </Link>
-                          ))}
-                        </div>
-                      </section>
-                      <section>
-                        <SectionTitle
-                          title="즐겨찾는 웹앱"
-                          icon={<Star size={19} />}
-                          sub="자주 쓰는 도구를 가장 가까이에."
-                          action={
-                            <Link to="/favorites">
-                              모두 보기 <ArrowRight size={14} />
-                            </Link>
-                          }
-                        />
-                        {favorites.length ? (
-                          cards(favorites.slice(0, 4))
-                        ) : (
-                          <Empty
-                            title="가까이 두고 싶은 도구가 있나요?"
-                            text="웹앱 카드의 별을 눌러 즐겨찾기를 만들어 보세요."
-                          />
-                        )}
-                      </section>
-                      <section>
-                        <SectionTitle
-                          title="최근 사용한 웹앱"
-                          icon={<Clock3 size={19} />}
-                          action={
-                            recent.length ? (
-                              <Link to="/recent">
-                                전체 기록 <ArrowRight size={14} />
-                              </Link>
-                            ) : undefined
-                          }
-                        />
-                        {recent.length ? (
-                          <div className="recent-grid">
-                            {recent.map((a) => (
-                              <button
-                                className="recent-card"
-                                key={a.id}
-                                onClick={() => open(a, a.mode === "tab")}
-                              >
-                                <span className={`app-icon ${a.color}`}>
-                                  <Icon name={a.icon} size={19} />
-                                </span>
-                                <div>
-                                  <b>{a.name}</b>
-                                  <small>{categoryName(a)}</small>
-                                </div>
-                                <ArrowUpRight size={17} />
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="recent-empty">
-                            <span className="app-icon neutral">
-                              <Clock3 size={20} />
-                            </span>
-                            <div>
-                              <b>오늘의 첫 도구를 열어 보세요.</b>
-                              <p>
-                                사용한 웹앱이 여기에 표시되어, 다음에도 쉽게
-                                이어갈 수 있어요.
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </section>
-                    </>
-                  )}
-                  {browse && (
-                    <div className="page-intro compact-intro">
-                      <div>
-                        <h1>{query ? "검색 결과" : title}</h1>
-                      </div>
-                      <button
-                        className="primary"
-                        onClick={() => setEditor(null)}
-                      >
-                        <Plus size={17} />
-                        웹앱 추가
-                      </button>
-                    </div>
-                  )}
-                  <section id="explore" className="explore">
-                    <SectionTitle
-                      title={
-                        browse ? `${apps.length}개의 웹앱` : "전체 웹앱 탐색"
-                      }
-                      sub={
-                        browse
-                          ? undefined
-                          : "나의 모든 도구, 한눈에 둘러보세요."
-                      }
-                      action={
-                        <div className="view-toggle">
-                          <button
-                            aria-label="카드형 보기"
-                            aria-pressed={view === "grid"}
-                            className={view === "grid" ? "active" : ""}
-                            onClick={() => setView("grid")}
-                          >
-                            <Grid2X2 size={16} />
-                          </button>
-                          <button
-                            aria-label="목록형 보기"
-                            aria-pressed={view === "list"}
-                            className={view === "list" ? "active" : ""}
-                            onClick={() => setView("list")}
-                          >
-                            <List size={17} />
-                          </button>
-                        </div>
-                      }
-                    />
-                    <div className="category-tabs compact-tabs">
-                      <button
-                        className={filter === "all" ? "active" : ""}
-                        onClick={() => setFilter("all")}
-                      >
-                        전체 <span>{apps.length}</span>
-                      </button>
-                    </div>
-                    {apps.length ? (
-                      cards(apps)
-                    ) : (
-                      <Empty
-                        title={
-                          query
-                            ? "검색 결과가 없어요"
-                            : "새로운 가능성을 담아 보세요"
-                        }
-                        text={
-                          query
-                            ? "다른 검색어를 입력하거나 필터를 변경해 보세요."
-                            : "아직 등록된 웹앱이 없습니다. 이 컬렉션에 첫 번째 도구를 추가해 보세요."
-                        }
-                        action={
-                          !query ? (
-                            <button
-                              className="primary"
-                              onClick={() => setEditor(null)}
-                            >
-                              <Plus size={16} />
-                              웹앱 추가
-                            </button>
-                          ) : undefined
-                        }
-                      />
-                    )}
-                  </section>
-                </>
-              }
-            />
-          </Routes>
-          <footer>
-            <span>
-              <span className="footer-mark">✦</span> Teacher Studio{" "}
-              <small>선생님의 하루에, 작은 여유를.</small>
-            </span>
-            <span>
-              <ShieldCheck size={13} /> 이 브라우저에 로컬 저장{" "}
-              <b>LOCAL WORKSPACE</b>
-            </span>
-          </footer>
-        </main>
-      </div>
-      {editor !== undefined && (
-        <AppEditor
-          app={editor}
-          categories={data.categories}
-          onClose={() => setEditor(undefined)}
-          onSave={(a) => {
-            const ok = commit({
-              ...data,
-              apps: data.apps.some((n) => n.id === a.id)
-                ? data.apps.map((n) => (n.id === a.id ? a : n))
-                : [...data.apps, a],
-            });
-            if (ok) setToast("웹앱을 저장했습니다.");
-            return ok;
-          }}
-        />
-      )}
-      {toast && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          {toast}
-          <button aria-label="알림 닫기" onClick={() => setToast("")}>
-            <X size={15} />
-          </button>
+        </div>
+      </header>
+
+      <main className="work-main">
+        <section className="work-hero">
+          <div>
+            <p className="eyebrow"><CalendarDays size={15} /> {new Date().getFullYear()}�� {new Date().getMonth() + 1}�� {new Date().getDate()}�� ({weekday(dateKey())})</p>
+            <h1>���� ������ ����ϰ�,<br className="mobile-break" /> �ʿ��� �޸� ��Ƶμ���.</h1>
+            <p className="hero-sub">���� ��, �� ��, ����, ���� �޸� ��¥���� �����մϴ�.</p>
+          </div>
+          <div className="hero-actions">
+            <button className="primary-button" onClick={() => createEntry()}><Plus size={18} /> ���� �߰�</button>
+            <button className="outline-button" onClick={() => openJournal()}><StickyNote size={17} /> �������޸�</button>
+          </div>
+        </section>
+
+        {(sync.error || sync.message) && (
+          <div className={sync.error ? "sync-message error-message" : "sync-message"} role={sync.error ? "alert" : "status"}>
+            {sync.error || sync.message}
+          </div>
+        )}
+
+        <section className="summary-grid" aria-label="���� ���">
+          <div className="summary-card"><span>���� ���</span><b>{todayRows.length}</b><small>����������</small></div>
+          <div className="summary-card"><span>���� �� ��</span><b>{openCount}</b><small>��ü ��� ����</small></div>
+          <div className="summary-card"><span>�̹� �� ���</span><b>{monthCount}</b><small>����������</small></div>
+        </section>
+
+        <section className="journal-section">
+          <div className="section-head">
+            <div><h2>����ǥ</h2><p>�Ϸ� üũ�� ������ �� �� ���°� �ٷ� �ٲ�ϴ�.</p></div>
+            <button className="copy-button" onClick={exportTsv} disabled={!visibleRows.length}><Clipboard size={16} /> ��Ʈ�� ����</button>
+          </div>
+          <div className="filters">
+            <label className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="���������롤��� �˻�" /></label>
+            <label className="select-filter"><CalendarDays size={16} /><select value={month} onChange={(event) => setMonth(event.target.value)}><option value="��ü">��ü �Ⱓ</option>{months.map((value) => <option key={value} value={value}>{value.replace("-", "�� ")}��</option>)}</select><ChevronDown size={15} /></label>
+            <label className="select-filter"><Filter size={16} /><select value={category} onChange={(event) => setCategory(event.target.value)}><option>��ü</option>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select><ChevronDown size={15} /></label>
+            <label className="select-filter"><FileText size={16} /><select value={kind} onChange={(event) => setKind(event.target.value)}><option>��ü</option>{KINDS.map((value) => <option key={value}>{value}</option>)}</select><ChevronDown size={15} /></label>
+          </div>
+
+          {visibleRows.length ? (
+            <div className="table-wrap">
+              <table className="work-table">
+                <thead><tr><th className="done-head">�Ϸ�</th><th>��¥</th><th>����</th><th>����</th><th>�����̸� �� ����</th><th>�ð�</th><th>���</th><th aria-label="����"></th></tr></thead>
+                <tbody>{visibleRows.map((row) => (
+                  <tr key={row.date + row.id} className={row.done ? "row-done" : ""}>
+                    <td className="done-cell"><input aria-label={row.workName + " �Ϸ�"} type="checkbox" checked={row.done} disabled={row.kind !== "����"} onChange={() => void toggleDone(row.date, row.id)} /></td>
+                    <td className="date-cell"><b>{row.date.slice(5).replace("-", ".")}</b><small>{weekday(row.date)}����</small></td>
+                    <td><span className={"kind-pill kind-" + row.kind.replace(/[()]/g, "")}>{row.kind}</span></td>
+                    <td><span className="category-label">{row.category}</span></td>
+                    <td className="detail-cell"><b>{row.workName}</b>{row.content && <p>{row.content}</p>}</td>
+                    <td className="time-cell">{row.time || "?"}</td>
+                    <td className="memo-cell" title={row.memo}>{row.memo || "?"}</td>
+                    <td className="row-actions"><button aria-label="���� ����" onClick={() => startEdit(row.date, row)}><span>����</span></button><button aria-label="���� ����" onClick={() => void removeEntry(row.date, row.id)}><Trash2 size={15} /></button></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="empty-work"><span><FileText size={23} /></span><b>ǥ���� ������ �����.</b><p>������ �߰��ϰų� �Ⱓ���˻� ������ �ٲ� ������.</p><button className="primary-button" onClick={() => createEntry()}><Plus size={17} /> ù ���� ���</button></div>
+          )}
+          <div className="table-foot"><span>{visibleRows.length}�� ǥ��</span><span>����ǥ���� ����� �Բ� Ȯ���� �� �־��.</span></div>
+        </section>
+
+        <section className="journal-section notes-section">
+          <div className="section-head">
+            <div><h2>���������� �޸�</h2><p>����ǥ �� �ٷ� ��� ����� ����� ��¥���� ����ϴ�.</p></div>
+            <button className="outline-button compact" onClick={() => openJournal()}><Plus size={16} /> �޸� �ۼ�</button>
+          </div>
+          {journalDays.length ? (
+            <div className="note-list">{journalDays.slice(0, 12).map(([date, day]) => (
+              <button key={date} className="note-card" onClick={() => openJournal(date)}>
+                <span className="note-date">{date}<small>{weekday(date)}����</small></span>
+                <span className="note-preview">{day.journal}</span>
+                <span className="note-open">����</span>
+              </button>
+            ))}</div>
+          ) : (
+            <div className="note-empty"><StickyNote size={20} /><span>���� ���� �޸� �����ϴ�. ȸ�� �����̳� ������ ���� ���� ������.</span></div>
+          )}
+        </section>
+
+        <footer className="work-footer">
+          <span>��� ���� ��ġ: {connected}</span>
+          <span>���ͳ� ���ᡤ����ȭ ���´� ���� ǥ�ø� Ȯ���ϼ���.</span>
+        </footer>
+      </main>
+
+      {editor && (
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditor(null); }}>
+          <section className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+            <div className="modal-head"><div><span className="modal-kicker">���� ���</span><h2 id="entry-title">{logs[editor.date]?.entries.some((item) => item.id === editor.entry.id) ? "���� ����" : "�� ���� �߰�"}</h2></div><button className="close-button" aria-label="�ݱ�" onClick={() => setEditor(null)}><X size={19} /></button></div>
+            <div className="form-grid">
+              <label>��¥<input type="date" value={editor.date} onChange={(event) => setEditor({ ...editor, date: event.target.value })} /></label>
+              <label>����<select value={editor.entry.kind} onChange={(event) => { const value = event.target.value as Kind; setEditor({ ...editor, entry: { ...editor.entry, kind: value, done: value === "����" ? true : value === "����" ? false : editor.entry.done, status: value === "����" ? "�Ϸ�" : value === "����" ? "������" : "" } }); }}>{KINDS.map((value) => <option key={value}>{value}</option>)}</select></label>
+              <label>����<select value={editor.entry.category} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, category: event.target.value } })}>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
+              <label>�ð�<input value={editor.entry.time} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, time: event.target.value } })} placeholder="��: 13:00~14:00" /></label>
+              <label className="full-field">�����̸�<input autoFocus value={editor.entry.workName} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, workName: event.target.value } })} placeholder="��: ��Ž ���� ����" /></label>
+              <label className="full-field">����<textarea value={editor.entry.content} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, content: event.target.value } })} rows={3} placeholder="������ �ߴ���, ������ ������ �غ����� ���� �ּ���." /></label>
+              <label className="full-field">���<textarea value={editor.entry.memo} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, memo: event.target.value } })} rows={3} placeholder="�� ����, ��������, ȸ�� ����� ���� �� �־��." /></label>
+              {editor.entry.kind === "����" && <label className="full-field check-form"><input type="checkbox" checked={editor.entry.done} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, done: event.target.checked, status: event.target.checked ? "�Ϸ�" : "������" } })} /> �Ϸ��� ����</label>}
+            </div>
+            <div className="modal-actions"><button className="outline-button" onClick={() => setEditor(null)}>���</button><button className="primary-button" disabled={saving || !editor.entry.workName.trim()} onClick={() => void saveEntry()}>{saving ? "���� �ߡ�" : "����"}</button></div>
+          </section>
         </div>
       )}
+
+      {journalDate && (
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setJournalDate(null); }}>
+          <section className="edit-modal journal-modal" role="dialog" aria-modal="true" aria-labelledby="journal-title">
+            <div className="modal-head"><div><span className="modal-kicker">{journalDate} �� {weekday(journalDate)}����</span><h2 id="journal-title">���������� �޸�</h2></div><button className="close-button" aria-label="�ݱ�" onClick={() => setJournalDate(null)}><X size={19} /></button></div>
+            <label className="journal-label">���� ����� ����<textarea autoFocus rows={12} maxLength={9000} value={journalDraft} onChange={(event) => setJournalDraft(event.target.value)} placeholder={"ȸ�� ����, ���� ����, ����, ������ ������ �����Ӱ� ���� ������.\n\n����ǥ�� ����� ���� ��¥�� ����˴ϴ�."} /></label>
+            <div className="journal-count">{journalDraft.length.toLocaleString()} / 9,000</div>
+            <div className="modal-actions"><button className="outline-button" onClick={() => setJournalDate(null)}>���</button><button className="primary-button" disabled={saving} onClick={() => void saveJournal()}>{saving ? "���� �ߡ�" : "�޸� ����"}</button></div>
+          </section>
+        </div>
+      )}
+      {notice && <div className="notice-toast" role="status">{notice}<button aria-label="�˸� �ݱ�" onClick={() => setNotice("")}><X size={15} /></button></div>}
     </div>
   );
 }
-function PanelsMark() {
-  return (
-    <svg width="25" height="25" viewBox="0 0 25 25" fill="none">
-      <path d="M5 4h15v5H5zM5 12h6v9H5zM14 12h6v9h-6z" fill="currentColor" />
-    </svg>
-  );
-}
-export default function App() {
-  return (
-    <HashRouter>
-      <Frame />
-    </HashRouter>
-  );
-}
+
