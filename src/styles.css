@@ -75,10 +75,10 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .date-cell b { display: block; color: #4a5973; font-weight: 700; }
 .date-cell small { display: block; margin-top: 3px; color: #a0aaba; font-size: 9px; }
 .kind-pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border-radius: 6px; background: #f0f3f8; color: #687792; white-space: nowrap; font-size: 9px; font-weight: 700; }
-.kind-���� { background: #fff3dc; color: #a97924; }
-.kind-���� { background: #edf0ff; color: #5668bd; }
-.kind-���� { background: #e8f6ef; color: #38815f; }
-.kind-�޸�����x { background: #f3edf8; color: #8a64a2; }
+.kind-할일 { background: #fff3dc; color: #a97924; }
+.kind-일정 { background: #edf0ff; color: #5668bd; }
+.kind-한일 { background: #e8f6ef; color: #38815f; }
+.kind-메모전송x { background: #f3edf8; color: #8a64a2; }
 .category-label { color: #64718a; white-space: nowrap; }
 .detail-cell { min-width: 220px; }
 .detail-cell b { display: block; color: #28364d; font-size: 11px; line-height: 1.45; font-weight: 700; }
@@ -178,3 +178,29 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .form-grid textarea { padding: 8px; font-size: 11px; }
 }
 
+.help-button {
+  min-height: 34px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #dfe5f1;
+  border-radius: 9px;
+  color: #4d63b2;
+  background: #f4f6ff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.help-button:hover { border-color: #bdc9ef; background: #ebefff; }
+.help-modal { width: min(700px, 100%); }
+.help-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: help; }
+.help-steps li { position: relative; display: grid; grid-template-columns: 175px minmax(0, 1fr); gap: 12px; padding: 12px 13px 12px 42px; border: 1px solid #edf0f5; border-radius: 10px; background: #fbfcfe; counter-increment: help; }
+.help-steps li::before { content: counter(help); position: absolute; left: 13px; top: 12px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 7px; color: #4c65c7; background: #e9edff; font-size: 10px; font-weight: 800; }
+.help-steps b { color: #35435b; font-size: 11px; }
+.help-steps span { color: #778499; font-size: 11px; line-height: 1.65; }
+@media (max-width: 640px) {
+  .help-steps li { grid-template-columns: 1fr; gap: 4px; }
+  .help-steps span { font-size: 10px; }
+}
