@@ -24,6 +24,7 @@ type Entry = {
   status: string;
   done: boolean;
   memo: string;
+  calendar?: string;
 };
 type DayLog = { marker: "ocean-work-log-v1"; journal: string; entries: Entry[] };
 type SheetRow = Entry & { date: string; calendar: string; rowNumber: number };
@@ -53,6 +54,7 @@ function rowsToNotes(rows: SheetRow[]) {
     status: row.status,
     done: row.done,
     memo: row.memo,
+    calendar: row.calendar,
   });
   const notes: Record<string, string> = {};
   for (const [date, entries] of Object.entries(grouped)) {
