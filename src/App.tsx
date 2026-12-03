@@ -33,6 +33,7 @@ type Entry = {
   status: string;
   done: boolean;
   memo: string;
+  calendar?: string;
 };
 type DayLog = { marker: "ocean-work-log-v1"; journal: string; entries: Entry[] };
 const EMPTY_DAY: DayLog = { marker: "ocean-work-log-v1", journal: "", entries: [] };
@@ -141,9 +142,13 @@ export default function App() {
     await saveDay(date, { ...day, entries: next });
   }
   async function removeEntry(date: string, id: string) {
-    if (!confirm("이 업무 기록을 삭제할까요?")) return;
     const day = logs[date];
     if (!day) return;
+    const entry = day.entries.find((row) => row.id === id);
+    const message = entry?.calendar === "보냄"
+      ? "이 기록은 캘린더로 전송됐습니다. 여기서 삭제해도 캘린더 일정은 남습니다. 시트 기록만 삭제할까요?"
+      : "이 업무 기록을 삭제할까요?";
+    if (!confirm(message)) return;
     await saveDay(date, { ...day, entries: day.entries.filter((row) => row.id !== id) });
   }
   async function saveJournal() {
@@ -293,7 +298,7 @@ export default function App() {
               <li><b>비고와 일지</b><span>업무에 딸린 참고사항은 해당 업무의 비고에 적고, 회의 내용처럼 긴 기록은 위쪽의 일지·메모 버튼으로 날짜별 저장합니다.</span></li>
               <li><b>찾아보기</b><span>업무표에서 기간·구분·종류를 고르거나 검색어를 입력해 기록을 찾습니다. 수정과 삭제는 각 행 오른쪽 버튼을 이용하세요.</span></li>
               <li><b>채팅 내용도 바로 반영</b><span>이 채팅에서 정리한 기록은 연결된 업무기록 시트에 추가됩니다. 앱 상단의 새로고침을 누르면 표에 나타납니다. 앱에서 입력·수정·완료 체크한 내용도 같은 시트에 저장됩니다.</span></li>
-              <li><b>기기 간 기록 동기화</b><span>Google 로그인 후에는 같은 계정으로 다른 기기에서도 기록을 볼 수 있습니다. 로그인하지 않은 기록은 이 브라우저에 저장됩니다.</span></li>
+              <li><b>기기 간 기록 동기화</b><span>구글시트 연결을 누르고 시트에 접근할 Google 계정으로 로그인하세요. 권한이 만료되면 다시 연결해야 할 수 있습니다.</span></li>
             </ol>
             <div className="modal-actions"><button className="primary-button" onClick={() => setShowHelp(false)}>확인</button></div>
           </section>
