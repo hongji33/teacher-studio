@@ -197,8 +197,8 @@ export default function App() {
               </button>
             </>
           ) : (
-            <button className="quiet-button" onClick={() => void sync.login()} disabled={sync.busy || sync.checking}>
-              <LogIn size={16} /> {sync.checking ? "연결 확인 중" : "구글시트 연결"}
+            <button className="quiet-button" onClick={() => void sync.login()} disabled={sync.busy || sync.checking || sync.loading}>
+              <LogIn size={16} /> {sync.checking ? "연결 확인 중" : sync.loading ? "시트 불러오는 중" : "구글시트 연결"}
             </button>
           )}
         </div>
