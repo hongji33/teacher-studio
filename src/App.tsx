@@ -83,7 +83,7 @@ export default function App() {
   const [category, setCategory] = useState("전체");
   const [kind, setKind] = useState("전체");
   const [query, setQuery] = useState("");
-  const [editor, setEditor] = useState<{ date: string; entry: Entry } | null>(null);
+  const [editor, setEditor] = useState<{ date: string; isNew: boolean; entry: Entry } | null>(null);
   const [journalDate, setJournalDate] = useState<string | null>(null);
   const [journalDraft, setJournalDraft] = useState("");
   const [notice, setNotice] = useState("");
@@ -181,10 +181,10 @@ export default function App() {
     );
   }
   function createEntry(date = dateKey()) {
-    setEditor({ date, entry: blankEntry(date) });
+    setEditor({ date, isNew: true, entry: blankEntry(date) });
   }
   function startEdit(date: string, entry: Entry) {
-    setEditor({ date, entry: { ...entry } });
+    setEditor({ date, isNew: false, entry: { ...entry } });
   }
   const connected = sync.user ? (sync.ready ? "Google 계정에 동기화됨" : "온라인 연결 확인 중") : "이 브라우저에 저장";
   const journalDays = Object.entries(logs).filter(([, day]) => day.journal.trim()).sort(([a], [b]) => b.localeCompare(a));
@@ -307,7 +307,7 @@ export default function App() {
           <section className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="entry-title">
             <div className="modal-head"><div><span className="modal-kicker">업무 기록</span><h2 id="entry-title">{logs[editor.date]?.entries.some((item) => item.id === editor.entry.id) ? "업무 수정" : "새 업무 추가"}</h2></div><button className="close-button" aria-label="닫기" onClick={() => setEditor(null)}><X size={19} /></button></div>
             <div className="form-grid">
-              <label>날짜<input type="date" value={editor.date} onChange={(event) => setEditor({ ...editor, date: event.target.value })} /></label>
+              <label>날짜<input type="date" value={editor.date} disabled={!editor.isNew} onChange={(event) => setEditor({ ...editor, date: event.target.value })} /></label>
               <label>종류<select value={editor.entry.kind} onChange={(event) => { const value = event.target.value as Kind; setEditor({ ...editor, entry: { ...editor.entry, kind: value, done: value === "한일" ? true : value === "할일" ? false : editor.entry.done, status: value === "한일" ? "완료" : value === "할일" ? "진행중" : "" } }); }}>{KINDS.map((value) => <option key={value}>{value}</option>)}</select></label>
               <label>구분<select value={editor.entry.category} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, category: event.target.value } })}>{CATEGORIES.map((value) => <option key={value}>{value}</option>)}</select></label>
               <label>시간<input value={editor.entry.time} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, time: event.target.value } })} placeholder="예: 13:00~14:00" /></label>
