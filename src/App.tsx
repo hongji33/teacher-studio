@@ -76,7 +76,7 @@ function cleanCell(value: string) {
 
 export default function App() {
   const sync = useGoogleSheet();
-  const [month, setMonth] = useState(dateKey().slice(0, 7));
+  const [month, setMonth] = useState("전체");
   const [category, setCategory] = useState("전체");
   const [kind, setKind] = useState("전체");
   const [query, setQuery] = useState("");
