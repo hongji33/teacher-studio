@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   CalendarDays,
   CircleHelp,
+  RefreshCw,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -16,9 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { StudioData } from "./types";
-import { localRepository } from "./lib/storage";
-import { useDailySync } from "./lib/useDailySync";
+import { useGoogleSheet } from "./lib/useGoogleSheet";
 import "./styles.css";
 
 const CATEGORIES = ["부장", "연구", "기획", "교육과정1", "교육과정2", "연수", "기타업무", "개인"] as const;
@@ -73,13 +72,9 @@ function blankEntry(date: string): Entry {
 function cleanCell(value: string) {
   return value.replace(/\t/g, " ").replace(/\r?\n/g, " / ");
 }
-function initialData(): StudioData {
-  return localRepository.load();
-}
 
 export default function App() {
-  const sync = useDailySync();
-  const [data, setData] = useState<StudioData>(() => initialData());
+  const sync = useGoogleSheet();
   const [month, setMonth] = useState(dateKey().slice(0, 7));
   const [category, setCategory] = useState("전체");
   const [kind, setKind] = useState("전체");
@@ -91,7 +86,7 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
-  const daySource = sync.user && sync.ready ? sync.notes : (data.dailyNotes || {});
+  const daySource = sync.notes;
   const logs = useMemo(() => Object.fromEntries(
     Object.entries(daySource).map(([date, raw]) => [date, parseDay(raw)])
   ) as Record<string, DayLog>, [daySource]);
@@ -115,21 +110,13 @@ export default function App() {
       setNotice("하루 기록이 너무 깁니다. 비고나 일지 내용을 나누어 저장해 주세요.");
       return false;
     }
-    if (sync.user) {
-      const ok = await sync.save(date, packed);
-      if (ok) setNotice("기록을 저장했습니다.");
-      return ok;
-    }
-    try {
-      const next = { ...data, dailyNotes: { ...(data.dailyNotes || {}), [date]: packed } };
-      localRepository.save(next);
-      setData(next);
-      setNotice("이 브라우저에 저장했습니다.");
-      return true;
-    } catch {
-      setNotice("저장하지 못했습니다. 입력 내용은 그대로 남아 있습니다.");
+    if (!sync.ready) {
+      setNotice("먼저 Google 로그인으로 업무기록 시트에 연결해 주세요.");
       return false;
     }
+    const ok = await sync.save(date, packed);
+    if (ok) setNotice("업무기록 시트에 저장했습니다.");
+    return ok;
   }
   async function saveEntry() {
     if (!editor || saving || !editor.entry.workName.trim()) return;
@@ -163,7 +150,12 @@ export default function App() {
     if (!journalDate || saving) return;
     setSaving(true);
     const day = logs[journalDate] || { ...EMPTY_DAY, entries: [] };
-    const ok = await saveDay(journalDate, { ...day, journal: journalDraft });
+    const existing = day.entries.find((entry) => entry.kind === "메모(전송x)" && entry.workName === "일지·참고 메모");
+    const remaining = day.entries.filter((entry) => entry !== existing);
+    const nextEntries = journalDraft.trim()
+      ? [{ ...(existing || blankEntry(journalDate)), kind: "메모(전송x)" as Kind, category: "기타업무", workName: "일지·참고 메모", content: "", time: "", status: "", done: false, memo: journalDraft }, ...remaining]
+      : remaining;
+    const ok = await saveDay(journalDate, { ...day, journal: journalDraft, entries: nextEntries });
     if (ok) setJournalDate(null);
     setSaving(false);
   }
@@ -171,24 +163,13 @@ export default function App() {
     setJournalDate(date);
     setJournalDraft(logs[date]?.journal || "");
   }
-  function exportTsv() {
-    const lines = visibleRows.map((row) => [
-      row.date, weekday(row.date), row.kind, row.category, row.workName,
-      row.done ? "TRUE" : "FALSE", row.content, row.time, row.status, "", row.memo,
-    ].map(cleanCell).join("\t"));
-    const tsv = lines.join("\n");
-    void navigator.clipboard.writeText(tsv).then(
-      () => setNotice("현재 목록을 시트에 붙여넣을 수 있도록 복사했습니다."),
-      () => setNotice("복사 권한이 없습니다. 브라우저 주소창의 보안 연결을 확인해 주세요."),
-    );
-  }
   function createEntry(date = dateKey()) {
     setEditor({ date, isNew: true, entry: blankEntry(date) });
   }
   function startEdit(date: string, entry: Entry) {
     setEditor({ date, isNew: false, entry: { ...entry } });
   }
-  const connected = sync.user ? (sync.ready ? "Google 계정에 동기화됨" : "온라인 연결 확인 중") : "이 브라우저에 저장";
+  const connected = sync.ready ? "업무기록 시트 연결됨" : sync.user ? "시트 권한 확인 필요" : "Google 로그인 필요";
   const journalDays = Object.entries(logs).filter(([, day]) => day.journal.trim()).sort(([a], [b]) => b.localeCompare(a));
 
   return (
@@ -201,21 +182,19 @@ export default function App() {
         <div className="top-actions">
           <button className="help-button" onClick={() => setShowHelp(true)}><CircleHelp size={16} /> 사용 방법</button>
           <span className="save-state"><i />{connected}</span>
-          {sync.configured && !sync.checking && (
-            sync.user ? (
-              <>
-                <button className="quiet-button" onClick={() => void sync.importDevice(data.dailyNotes || {})} disabled={!sync.ready || sync.busy}>
-                  <Clipboard size={16} /> 기기 기록 옮기기
-                </button>
-                <button className="quiet-button" onClick={() => void sync.logout()} disabled={sync.busy}>
-                  <LogOut size={16} /> 로그아웃
-                </button>
-              </>
-            ) : (
-              <button className="quiet-button" onClick={() => void sync.login()} disabled={sync.busy}>
-                <LogIn size={16} /> Google 로그인
+          {sync.ready ? (
+            <>
+              <button className="quiet-button" onClick={() => void sync.refresh()} disabled={sync.loading || sync.busy}>
+                <RefreshCw size={16} /> {sync.loading ? "불러오는 중" : "새로고침"}
               </button>
-            )
+              <button className="quiet-button" onClick={() => void sync.logout()} disabled={sync.busy}>
+                <LogOut size={16} /> 로그아웃
+              </button>
+            </>
+          ) : (
+            <button className="quiet-button" onClick={() => void sync.login()} disabled={sync.busy || sync.checking}>
+              <LogIn size={16} /> {sync.checking ? "연결 확인 중" : "구글시트 연결"}
+            </button>
           )}
         </div>
       </header>
@@ -248,7 +227,6 @@ export default function App() {
         <section className="journal-section">
           <div className="section-head">
             <div><h2>업무표</h2><p>완료 체크를 누르면 할 일 상태가 바로 바뀝니다.</p></div>
-            <button className="copy-button" onClick={exportTsv} disabled={!visibleRows.length}><Clipboard size={16} /> 시트용 복사</button>
           </div>
           <div className="filters">
             <label className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="업무·내용·비고 검색" /></label>
@@ -335,7 +313,7 @@ export default function App() {
               <label className="full-field">비고<textarea value={editor.entry.memo} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, memo: event.target.value } })} rows={3} placeholder="긴 일지, 참고사항, 회의 기록을 적을 수 있어요." /></label>
               {editor.entry.kind === "할일" && <label className="full-field check-form"><input type="checkbox" checked={editor.entry.done} onChange={(event) => setEditor({ ...editor, entry: { ...editor.entry, done: event.target.checked, status: event.target.checked ? "완료" : "진행중" } })} /> 완료한 업무</label>}
             </div>
-            <div className="modal-actions"><button className="outline-button" onClick={() => setEditor(null)}>취소</button><button className="primary-button" disabled={saving || !editor.entry.workName.trim()} onClick={() => void saveEntry()}>{saving ? "저장 중…" : "저장"}</button></div>
+            <div className="modal-actions"><button className="outline-button" onClick={() => setEditor(null)}>취소</button><button className="primary-button" disabled={saving || !editor.entry.workName.trim() || !sync.ready} onClick={() => void saveEntry()}>{saving ? "저장 중…" : "저장"}</button></div>
           </section>
         </div>
       )}
@@ -346,7 +324,7 @@ export default function App() {
             <div className="modal-head"><div><span className="modal-kicker">{journalDate} · {weekday(journalDate)}요일</span><h2 id="journal-title">일지·참고 메모</h2></div><button className="close-button" aria-label="닫기" onClick={() => setJournalDate(null)}><X size={19} /></button></div>
             <label className="journal-label">오늘 기억할 내용<textarea autoFocus rows={12} maxLength={9000} value={journalDraft} onChange={(event) => setJournalDraft(event.target.value)} placeholder={"회의 내용, 결정 사항, 일지, 참고할 내용을 자유롭게 적어 보세요.\n\n업무표의 비고와 같은 날짜로 저장됩니다."} /></label>
             <div className="journal-count">{journalDraft.length.toLocaleString()} / 9,000</div>
-            <div className="modal-actions"><button className="outline-button" onClick={() => setJournalDate(null)}>취소</button><button className="primary-button" disabled={saving} onClick={() => void saveJournal()}>{saving ? "저장 중…" : "메모 저장"}</button></div>
+            <div className="modal-actions"><button className="outline-button" onClick={() => setJournalDate(null)}>취소</button><button className="primary-button" disabled={saving || !sync.ready} onClick={() => void saveJournal()}>{saving ? "저장 중…" : "메모 저장"}</button></div>
           </section>
         </div>
       )}
