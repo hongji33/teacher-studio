@@ -5,7 +5,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Clipboard,
+
   FileText,
   Filter,
   LogIn,
@@ -314,7 +314,7 @@ export default function App() {
               <li><b>완료 체크</b><span>할 일이 끝나면 업무표의 체크 칸을 누르세요. 완료 표시와 상태가 함께 바뀝니다. 한일은 저장할 때 완료로 기록됩니다.</span></li>
               <li><b>비고와 일지</b><span>업무에 딸린 참고사항은 해당 업무의 비고에 적고, 회의 내용처럼 긴 기록은 위쪽의 일지·메모 버튼으로 날짜별 저장합니다.</span></li>
               <li><b>찾아보기</b><span>업무표에서 기간·구분·종류를 고르거나 검색어를 입력해 기록을 찾습니다. 수정과 삭제는 각 행 오른쪽 버튼을 이용하세요.</span></li>
-              <li><b>구글시트에 붙여넣기</b><span>시트용 복사를 누르면 현재 필터에 보이는 업무가 복사됩니다. 업무기록 시트의 기존 자료 아래 빈 행에 붙여넣으세요. 시트와 실시간으로 연결되지는 않습니다.</span></li>
+              <li><b>채팅 내용도 바로 반영</b><span>이 채팅에서 정리한 기록은 연결된 업무기록 시트에 추가됩니다. 앱 상단의 새로고침을 누르면 표에 나타납니다. 앱에서 입력·수정·완료 체크한 내용도 같은 시트에 저장됩니다.</span></li>
               <li><b>기기 간 기록 동기화</b><span>Google 로그인 후에는 같은 계정으로 다른 기기에서도 기록을 볼 수 있습니다. 로그인하지 않은 기록은 이 브라우저에 저장됩니다.</span></li>
             </ol>
             <div className="modal-actions"><button className="primary-button" onClick={() => setShowHelp(false)}>확인</button></div>
