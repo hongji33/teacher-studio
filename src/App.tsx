@@ -181,12 +181,12 @@ export default function App() {
   return (
     <div className="work-app">
       <header className="work-topbar">
-        <a className="work-brand" href="#/">
+        <a className="work-brand" href="#/work">
           <span className="brand-mark"><CheckCircle2 size={20} /></span>
           <span>오션중 업무기록<small>업무와 메모를 한곳에</small></span>
         </a>
         <div className="top-actions">
-          <a className="quiet-button portfolio-link" href="#/portfolio"><LayoutGrid size={16} /> 포트폴리오</a>
+          <a className="quiet-button portfolio-link" href="#/"><LayoutGrid size={16} /> 갤러리</a>
           <button className="help-button" onClick={() => setShowHelp(true)}><CircleHelp size={16} /> 사용 방법</button>
           <span className="save-state"><i />{connected}</span>
           {sync.ready ? (

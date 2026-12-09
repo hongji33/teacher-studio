@@ -1,51 +1,145 @@
-.work-topbar a.quiet-button { text-decoration: none; }
-.pf-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-.pf-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.pf-chip { min-height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #536179; font-size: 12px; font-weight: 700; }
-.pf-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
-.pf-search { width: min(100%, 260px); padding: 0 11px; }
-.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
-.pf-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 18px #25355208; transition: transform .16s ease, box-shadow .16s ease; }
-.pf-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px #2535521a; }
-.pf-shot-link { display: block; border-bottom: 1px solid var(--line); background: var(--soft); }
-.pf-shot { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: var(--soft); }
-.pf-shot-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #9aa5b8; font-size: 12px; font-weight: 700; text-align: center; padding: 10px; }
-.pf-body { display: flex; flex-direction: column; flex: 1; padding: 15px 17px 17px; }
-.pf-cat { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: #eef1fb; color: #4f63a8; font-size: 10px; font-weight: 700; }
-.pf-body h2 { margin: 9px 0 6px; font-size: 16px; letter-spacing: -.4px; }
-.pf-body h2 a { color: inherit; text-decoration: none; }
-.pf-body p { flex: 1; margin: 0 0 14px; color: #68758b; font-size: 12.5px; line-height: 1.65; }
-.pf-links { display: flex; gap: 7px; }
-.pf-links a { text-decoration: none; min-height: 34px; }
-.pf-empty, .pf-note { color: var(--muted); font-size: 12px; text-align: center; margin: 26px 0; }
-.pf-login { max-width: 620px; margin: 20px auto; padding-bottom: 22px; }
-.pf-login h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 18px; }
-.pf-login p, .pf-login li { color: #5d6a80; font-size: 13px; line-height: 1.7; }
-.pf-login code { padding: 1px 5px; border-radius: 5px; background: var(--soft); }
-.pf-login-row { display: flex; gap: 8px; margin: 14px 0 10px; }
-.pf-login-row input { flex: 1; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; }
-.pf-check { display: flex; align-items: center; gap: 7px; color: #68758b; font-size: 12px; }
-.pf-admin-list { display: flex; flex-direction: column; gap: 10px; }
-.pf-row { display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
-.pf-row.pf-hidden { opacity: .55; }
-.pf-row-shot .pf-shot { border-radius: 8px; border: 1px solid var(--line); }
-.pf-row-text { min-width: 0; }
-.pf-row-text b { font-size: 14px; }
-.pf-row-text small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pf-row-text small a { color: #5b72c4; }
-.pf-row-text p { margin: 5px 0 0; color: #68758b; font-size: 12px; line-height: 1.55; }
-.pf-row-actions { display: flex; gap: 5px; }
-.pf-row-actions button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #536179; }
-.pf-row-actions button:hover:not(:disabled) { background: var(--soft); }
-.pf-row-actions button.danger { color: #c4473f; }
-.pf-hint { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 500; }
-.pf-shot-field > span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: #536179; }
-.pf-shot-preview { max-width: 320px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
-.pf-shot-buttons { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
-.pf-shot-buttons label { cursor: pointer; }
-@media (max-width: 700px) {
-  .pf-row { grid-template-columns: 96px 1fr; }
-  .pf-row-actions { grid-column: 1 / -1; justify-content: flex-end; }
-  .pf-search { width: 100%; }
+/* VOICE occasion, hushed: an art teacher's own exhibition
+   IDEA a small museum: rooms by category, works hung in white mats with wall labels
+   PICTURE the hero wall, ultramarine, with five works hung salon style
+   COLOUR white ground, ink #16171c, ultramarine wall #2438a6, vermilion accent #e5482a
+   TYPE Nanum Myeongjo 800 for titles and labels + Noto Sans KR for text
+   LAYOUT laptop: title column left, hanging wall right in one blue band; phone: title, wall strip, rooms stacked */
+@import url("https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap");
+body { margin: 0; }
+.pf { --wall: #2438a6; --wall-deep: #1b2b86; --ink: #16171c; --soft-ink: #555a66; --line: #e3e4ea; --accent: #e5482a; --paper: #fff; min-height: 100vh; background: var(--paper); color: var(--ink); font: 16px/1.6 "Noto Sans KR", system-ui, sans-serif; overflow-x: clip; }
+.pf * { box-sizing: border-box; min-width: 0; }
+.pf a { color: inherit; }
+.pf button { font: inherit; cursor: pointer; }
+.pf img { max-width: 100%; }
+
+.pf-nav { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 12px max(4vw, 16px); background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.pf-logo { display: flex; flex-direction: column; text-decoration: none; line-height: 1.25; }
+.pf-logo b { font-family: "Nanum Myeongjo", serif; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.pf-logo span { color: var(--soft-ink); font-size: 13px; }
+.pf-rooms { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.pf-rooms::-webkit-scrollbar { display: none; }
+.pf-rooms button { flex: none; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.pf-rooms button:hover { background: #f1f2f7; }
+.pf-nav-tools { display: flex; align-items: center; gap: 8px; }
+.pf-find { display: flex; align-items: center; gap: 6px; width: 190px; height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft-ink); }
+.pf-find:focus-within { border-color: var(--wall); }
+.pf-find input { width: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: 15px "Noto Sans KR", sans-serif; }
+.pf-admin-link { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; color: var(--soft-ink); }
+.pf-admin-link:hover { background: #f1f2f7; color: var(--ink); }
+
+.pf-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 64px); align-items: center; padding: clamp(36px, 5vw, 72px) max(4vw, 16px); background: var(--wall); color: #fff; }
+.pf-hero h1 { margin: 0; font-family: "Nanum Myeongjo", serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 800; line-height: 1.12; letter-spacing: -.03em; }
+.pf-hero-text > p { max-width: 30em; margin: 18px 0 26px; color: #dfe4ff; font-size: 17px; }
+.pf-hero-rooms { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-hero-rooms button { display: inline-flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 6px 16px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 999px; background: none; color: #fff; font-size: 15px; }
+.pf-hero-rooms button b { font-family: "Nanum Myeongjo", serif; font-size: 17px; }
+.pf-hero-rooms button:hover { background: #fff; color: var(--wall); }
+
+.pf-wall { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: clamp(14px, 2vw, 28px); align-items: start; }
+.pf-hang { display: flex; flex-direction: column; gap: 8px; text-decoration: none; transition: transform .25s ease; }
+.pf-hang:hover { transform: translateY(-4px); }
+.pf-hang-1 { grid-row: 1 / 3; align-self: center; }
+.pf-hang .pf-mat { padding: clamp(6px, .9vw, 12px); box-shadow: 0 14px 22px -14px rgba(0, 0, 20, .6); }
+.pf-plate { align-self: flex-start; max-width: 100%; padding: 2px 8px; background: #fff; color: var(--ink); font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.pf-mat { display: block; padding: 12px; background: #fff; border: 1px solid #d9dbe3; }
+.pf-shot { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: #eef0f6; }
+.pf-shot-empty { display: grid; place-items: center; padding: 12px; background: repeating-linear-gradient(135deg, #f3f4f8 0 10px, #eceef4 10px 20px); color: #6b7080; font-family: "Nanum Myeongjo", serif; font-size: 15px; font-weight: 700; text-align: center; }
+
+.pf-main { max-width: 1320px; margin: 0 auto; padding: 0 max(4vw, 16px) 24px; }
+.pf-status { margin: 36px 0 0; color: var(--soft-ink); font-size: 16px; }
+.pf-room { padding-top: clamp(44px, 6vw, 80px); scroll-margin-top: 64px; }
+.pf-room-head { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: baseline; gap: 6px 24px; padding-bottom: 14px; margin-bottom: 32px; border-bottom: 2px solid var(--ink); }
+.pf-room-head h2 { margin: 0; font-family: "Nanum Myeongjo", serif; font-size: clamp(28px, 3vw, 38px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.pf-room-head p { margin: 0; color: var(--soft-ink); font-size: 15px; }
+.pf-count { color: var(--soft-ink); font-family: "Nanum Myeongjo", serif; font-size: 18px; font-weight: 700; white-space: nowrap; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 44px 32px; }
+.pf-work { display: flex; flex-direction: column; }
+.pf-frame { display: block; transition: transform .25s ease; }
+.pf-frame:hover { transform: translateY(-4px); }
+.pf-frame .pf-mat { box-shadow: 0 16px 24px -18px rgba(20, 24, 60, .45); }
+.pf-label { display: flex; flex-direction: column; flex: 1; padding: 16px 2px 0; }
+.pf-label h3 { margin: 0 0 6px; font-family: "Nanum Myeongjo", serif; font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
+.pf-label p { flex: 1; margin: 0 0 12px; color: var(--soft-ink); font-size: 15px; line-height: 1.65; }
+.pf-label-links { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+.pf-label-links a { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.pf-label-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pf-label-links a.pf-code { color: var(--soft-ink); font-weight: 500; }
+
+.pf-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-top: 64px; padding: 28px max(4vw, 16px); background: var(--wall-deep); color: #dfe4ff; font-size: 14px; }
+.pf-foot b { color: #fff; font-family: "Nanum Myeongjo", serif; font-size: 17px; }
+.pf-foot a { color: #fff; }
+
+@media (max-width: 1000px) {
+  .pf-nav { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+  .pf-rooms { grid-column: 1 / -1; grid-row: 2; margin: 0 -6px; }
+  .pf-hero { grid-template-columns: minmax(0, 1fr); }
 }
-.pf-shot-link { text-decoration: none; }
+@media (max-width: 600px) {
+  .pf-logo span { display: none; }
+  .pf-logo b { font-size: 17px; }
+  .pf-find { width: 124px; }
+  .pf-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-hang-1 { grid-column: 1 / -1; grid-row: auto; }
+  .pf-hang-4, .pf-hang-5 { display: none; }
+  .pf-room-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .pf-room-head p { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-hang, .pf-frame { transition: none; }
+}
+
+/* Admin */
+.pf-admin-main { max-width: 1080px; margin: 0 auto; padding: 32px max(4vw, 16px) 48px; }
+.pf-admin-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 2px solid var(--ink); }
+.pf-admin-head h1 { margin: 0; font-family: "Nanum Myeongjo", serif; font-size: clamp(28px, 3.4vw, 40px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.pf-admin-head p { margin: 6px 0 0; color: var(--soft-ink); font-size: 15px; }
+.pf-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.pf-btn:hover:not(:disabled) { background: #f1f2f7; }
+.pf-btn.primary { background: var(--wall); border-color: var(--wall); color: #fff; }
+.pf-btn.primary:hover:not(:disabled) { background: var(--wall-deep); }
+.pf-btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.pf-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pf-error { margin: 0 0 16px; padding: 12px 16px; border-left: 4px solid var(--accent); background: #fff3f0; color: #8d2410; font-size: 15px; }
+.pf-login { max-width: 640px; margin: 24px auto; }
+.pf-login h1 { margin: 0 0 12px; font-family: "Nanum Myeongjo", serif; font-size: 32px; font-weight: 800; }
+.pf-login p, .pf-login li { color: var(--soft-ink); font-size: 15px; line-height: 1.75; }
+.pf-login code { padding: 1px 6px; background: #f1f2f7; border-radius: 4px; font-size: 14px; }
+.pf-login-row { display: flex; gap: 8px; margin: 18px 0 10px; }
+.pf-login-row input, .pf-form input, .pf-form textarea { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #c9ccd6; border-radius: 8px; background: #fff; color: var(--ink); font: 16px "Noto Sans KR", sans-serif; }
+.pf-login-row input:focus, .pf-form input:focus, .pf-form textarea:focus { outline: 2px solid var(--wall); outline-offset: -1px; }
+.pf-check { display: flex; align-items: center; gap: 8px; color: var(--soft-ink); font-size: 14px; }
+.pf-list { display: flex; flex-direction: column; }
+.pf-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.pf-row.pf-hidden .pf-row-shot, .pf-row.pf-hidden .pf-row-text { opacity: .45; }
+.pf-row-shot .pf-mat { padding: 5px; }
+.pf-row-text b { font-family: "Nanum Myeongjo", serif; font-size: 18px; font-weight: 800; }
+.pf-row-text small { display: block; color: var(--soft-ink); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-row-text p { margin: 4px 0 0; color: var(--soft-ink); font-size: 14px; line-height: 1.55; }
+.pf-tag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 4px; background: #f1f2f7; color: var(--soft-ink); font-family: "Noto Sans KR", sans-serif; font-size: 12px; font-weight: 500; vertical-align: 2px; }
+.pf-row-actions { display: flex; gap: 4px; }
+.pf-row-actions button { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--soft-ink); }
+.pf-row-actions button:hover:not(:disabled) { background: #f1f2f7; color: var(--ink); }
+.pf-row-actions button:disabled { opacity: .35; cursor: not-allowed; }
+.pf-row-actions button.danger { color: #c23a1e; }
+.pf-modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(15, 18, 40, .55); }
+.pf-modal { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 24px; border-radius: 14px; background: #fff; }
+.pf-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.pf-modal-head h2 { margin: 0; font-family: "Nanum Myeongjo", serif; font-size: 26px; font-weight: 800; }
+.pf-modal-head button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 999px; background: #f1f2f7; }
+.pf-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.pf-form label, .pf-form .pf-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; }
+.pf-form .full { grid-column: 1 / -1; }
+.pf-hint { color: var(--soft-ink); font-size: 13px; font-weight: 400; }
+.pf-shot-preview { max-width: 300px; }
+.pf-shot-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-shot-buttons label { cursor: pointer; flex-direction: row; }
+.pf-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.pf-toast { position: fixed; left: 50%; bottom: 20px; z-index: 60; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 12px 16px; transform: translateX(-50%); border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; }
+.pf-toast button { border: 0; background: none; color: #fff; }
+@media (max-width: 600px) {
+  .pf-row { grid-template-columns: 90px minmax(0, 1fr); }
+  .pf-row-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .pf-form { grid-template-columns: minmax(0, 1fr); }
+}

@@ -6,7 +6,6 @@ import { OWNER, SHOT_DIR, slugFromUrl } from "./data";
 import { imageFileToBase64, readRemote, TOKEN_KEY, uploadFile, writeRemote } from "./github";
 import { Shot } from "./Portfolio";
 import type { PortfolioApp, PortfolioData } from "./types";
-import "../styles.css";
 import "./portfolio.css";
 
 const PAGES_BASE = `https://${OWNER}.github.io/`;
@@ -165,27 +164,31 @@ export default function PortfolioAdmin() {
     }
   }
 
-  return (
-    <div className="work-app">
-      <header className="work-topbar">
-        <a className="work-brand" href="#/portfolio/admin">
-          <span className="brand-mark"><Pencil size={18} /></span>
-          <span>포트폴리오 관리<small>웹앱 추가·수정·삭제</small></span>
-        </a>
-        <div className="top-actions">
-          <a className="quiet-button" href="#/portfolio"><ArrowLeft size={16} /> 포트폴리오 보기</a>
-          {token && <button className="quiet-button" onClick={() => void load()} disabled={busy}><RefreshCw size={16} /> 새로고침</button>}
-          {token && <button className="quiet-button" onClick={signOut}><LogOut size={16} /> 나가기</button>}
-        </div>
-      </header>
+  const nav = (
+    <nav className="pf-nav pf-nav-admin" aria-label="관리 메뉴">
+      <a className="pf-logo" href="#/">
+        <b>지연샘의 웹앱 갤러리</b>
+        <span>전시 관리</span>
+      </a>
+      <div />
+      <div className="pf-nav-tools">
+        <a className="pf-btn small" href="#/"><ArrowLeft size={15} /> 갤러리 보기</a>
+        {token && <button className="pf-btn small" onClick={() => void load()} disabled={busy} aria-label="새로고침"><RefreshCw size={15} /></button>}
+        {token && <button className="pf-btn small" onClick={signOut} aria-label="나가기"><LogOut size={15} /></button>}
+      </div>
+    </nav>
+  );
 
-      <main className="work-main">
+  return (
+    <div className="pf">
+      {nav}
+      <main className="pf-admin-main">
         {!token ? (
-          <section className="journal-section pf-login">
-            <h2><KeyRound size={18} /> 관리자 확인</h2>
+          <section className="pf-login">
+            <h1><KeyRound size={24} /> 관리자 확인</h1>
             <p>
-              목록은 GitHub 저장소의 <code>public/portfolio.json</code> 파일에 저장돼요. 이 파일을 고칠 수 있는
-              GitHub 토큰을 한 번 입력하면 이 페이지에서 웹앱을 추가하거나 삭제할 수 있어요.
+              전시 목록은 GitHub 저장소의 <code>public/portfolio.json</code> 파일에 저장돼요. 이 파일을 고칠 수 있는
+              GitHub 토큰을 한 번 입력하면 여기서 웹앱을 추가하거나 삭제할 수 있어요.
             </p>
             <ol>
               <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 토큰 만들기</a>를 엽니다 (Fine-grained token).</li>
@@ -194,43 +197,42 @@ export default function PortfolioAdmin() {
               <li>만들어진 토큰(github_pat_…)을 아래에 붙여 넣습니다.</li>
             </ol>
             <div className="pf-login-row">
-              <input type="password" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && signIn()} placeholder="github_pat_…" autoComplete="off" />
-              <button className="primary-button" onClick={signIn} disabled={!tokenInput.trim()}>확인</button>
+              <input id="pf-token" type="password" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && signIn()} placeholder="github_pat_…" autoComplete="off" />
+              <button className="pf-btn primary" onClick={signIn} disabled={!tokenInput.trim()}>확인</button>
             </div>
             <label className="pf-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> 이 기기에서 기억하기 (공용 컴퓨터에서는 끄세요)</label>
           </section>
         ) : (
           <>
-            <section className="work-hero">
+            <div className="pf-admin-head">
               <div>
-                <p className="eyebrow">웹앱 {apps.length}개 · 공개 {apps.filter((a) => a.visible).length}개</p>
-                <h1>포트폴리오 웹앱 관리</h1>
-                <p className="hero-sub">추가·삭제·숨기기·순서를 바꾼 뒤 <b>변경사항 저장</b>을 눌러야 공개 페이지에 반영돼요.</p>
+                <h1>전시 관리</h1>
+                <p>웹앱 {apps.length}개 · 공개 {apps.filter((a) => a.visible).length}개. 맨 위 5개가 첫 화면 벽에 걸려요. 바꾼 뒤 <b>변경사항 저장</b>을 눌러 주세요.</p>
               </div>
-              <div className="hero-actions">
-                <button className="outline-button" disabled={!data || busy} onClick={() => data && setDraft(blankDraft(data.categories[0] || "기타", 0))}><Plus size={17} /> 웹앱 추가</button>
-                <button className="primary-button" disabled={!dirty || busy} onClick={() => void publish()}><Save size={17} /> {busy ? "처리 중…" : dirty ? "변경사항 저장" : "저장됨"}</button>
+              <div className="pf-actions">
+                <button className="pf-btn" disabled={!data || busy} onClick={() => data && setDraft(blankDraft(data.categories[0] || "기타", 0))}><Plus size={16} /> 웹앱 추가</button>
+                <button className="pf-btn primary" disabled={!dirty || busy} onClick={() => void publish()}><Save size={16} /> {busy ? "처리 중…" : dirty ? "변경사항 저장" : "저장됨"}</button>
               </div>
-            </section>
+            </div>
 
-            {error && <div className="sync-message error-message" role="alert">{error}</div>}
-            {!data && busy && <p className="pf-empty">불러오는 중…</p>}
+            {error && <div className="pf-error" role="alert">{error}</div>}
+            {!data && busy && <p className="pf-status">불러오는 중…</p>}
 
-            <section className="pf-admin-list">
+            <section className="pf-list">
               {apps.map((app, i) => (
                 <div key={app.id} className={app.visible ? "pf-row" : "pf-row pf-hidden"}>
-                  <div className="pf-row-shot"><Shot app={app} /></div>
+                  <div className="pf-row-shot"><span className="pf-mat"><Shot app={app} /></span></div>
                   <div className="pf-row-text">
-                    <b>{app.title}</b>
+                    <b>{app.title}</b>{!app.visible && <span className="pf-tag">숨김</span>}{i < 5 && app.visible && <span className="pf-tag">첫 화면</span>}
                     <small>{app.category} · <a href={app.url} target="_blank" rel="noopener noreferrer">{app.url.replace(/^https?:\/\//, "")}</a></small>
                     <p>{app.description}</p>
                   </div>
                   <div className="pf-row-actions">
-                    <button aria-label="위로" disabled={i === 0} onClick={() => move(app.id, -1)}><ArrowUp size={15} /></button>
-                    <button aria-label="아래로" disabled={i === apps.length - 1} onClick={() => move(app.id, 1)}><ArrowDown size={15} /></button>
-                    <button aria-label={app.visible ? "숨기기" : "보이기"} title={app.visible ? "공개 중 (누르면 숨김)" : "숨김 (누르면 공개)"} onClick={() => toggle(app.id)}>{app.visible ? <Eye size={15} /> : <EyeOff size={15} />}</button>
-                    <button aria-label="수정" onClick={() => setDraft({ ...app, isNew: false, address: app.url })}><Pencil size={15} /></button>
-                    <button aria-label="삭제" className="danger" onClick={() => remove(app)}><Trash2 size={15} /></button>
+                    <button aria-label="위로" title="위로" disabled={i === 0} onClick={() => move(app.id, -1)}><ArrowUp size={16} /></button>
+                    <button aria-label="아래로" title="아래로" disabled={i === apps.length - 1} onClick={() => move(app.id, 1)}><ArrowDown size={16} /></button>
+                    <button aria-label={app.visible ? "숨기기" : "보이기"} title={app.visible ? "공개 중 (누르면 숨김)" : "숨김 (누르면 공개)"} onClick={() => toggle(app.id)}>{app.visible ? <Eye size={16} /> : <EyeOff size={16} />}</button>
+                    <button aria-label="수정" title="수정" onClick={() => setDraft({ ...app, isNew: false, address: app.url })}><Pencil size={16} /></button>
+                    <button aria-label="삭제" title="삭제" className="danger" onClick={() => remove(app)}><Trash2 size={16} /></button>
                   </div>
                 </div>
               ))}
@@ -240,45 +242,45 @@ export default function PortfolioAdmin() {
       </main>
 
       {draft && data && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setDraft(null); }}>
-          <section className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="pf-edit-title">
-            <div className="modal-head">
-              <div><span className="modal-kicker">포트폴리오</span><h2 id="pf-edit-title">{draft.isNew ? "웹앱 추가" : "웹앱 수정"}</h2></div>
-              <button className="close-button" aria-label="닫기" onClick={() => setDraft(null)}><X size={19} /></button>
+        <div className="pf-modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setDraft(null); }}>
+          <section className="pf-modal" role="dialog" aria-modal="true" aria-labelledby="pf-edit-title">
+            <div className="pf-modal-head">
+              <h2 id="pf-edit-title">{draft.isNew ? "웹앱 추가" : "웹앱 수정"}</h2>
+              <button aria-label="닫기" onClick={() => setDraft(null)}><X size={18} /></button>
             </div>
-            <div className="form-grid">
-              <label className="full-field">웹앱 주소 또는 저장소 이름
-                <input autoFocus={draft.isNew} value={draft.address} placeholder="예: art-vp 또는 https://hongji33.github.io/art-vp/"
+            <div className="pf-form">
+              <label className="full">웹앱 주소 또는 저장소 이름
+                <input id="pf-address" autoFocus={draft.isNew} value={draft.address} placeholder="예: art-vp 또는 https://hongji33.github.io/art-vp/"
                   onChange={(e) => { const n = normalizeAddress(e.target.value); setDraft({ ...draft, address: e.target.value, url: n.url, repo: n.repo || draft.repo }); }} />
-                {draft.url && <small className="pf-hint">열리는 주소: {draft.url}</small>}
+                {draft.url && <span className="pf-hint">열리는 주소: {draft.url}</span>}
               </label>
-              <label className="full-field">이름<input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="예: 원근법 배우기" /></label>
-              <label className="full-field">간단한 소개<textarea rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="어떤 수업·업무에 쓰는 웹앱인지 한두 문장으로 적어 주세요." /></label>
-              <label>분류
-                <input list="pf-categories" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+              <label className="full">이름<input id="pf-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="예: 원근법 배우기" /></label>
+              <label className="full">간단한 소개<textarea id="pf-desc" rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="어떤 수업·업무에 쓰는 웹앱인지 한두 문장으로 적어 주세요." /></label>
+              <label>분류 (전시실)
+                <input id="pf-category" list="pf-categories" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
                 <datalist id="pf-categories">{data.categories.map((c) => <option key={c} value={c} />)}</datalist>
               </label>
-              <label>GitHub 저장소 (선택)<input value={draft.repo} onChange={(e) => setDraft({ ...draft, repo: e.target.value })} placeholder="https://github.com/…" /></label>
-              <div className="full-field pf-shot-field">
+              <label>GitHub 저장소 (선택)<input id="pf-repo" value={draft.repo} onChange={(e) => setDraft({ ...draft, repo: e.target.value })} placeholder="https://github.com/…" /></label>
+              <div className="pf-field full">
                 <span>캡처 화면</span>
-                <div className="pf-shot-preview">{draft.url ? <Shot app={draft} /> : <div className="pf-shot pf-shot-empty">주소를 입력하면 미리보기가 나와요</div>}</div>
+                <div className="pf-shot-preview">{draft.url ? <span className="pf-mat"><Shot app={draft} /></span> : <div className="pf-shot pf-shot-empty">주소를 입력하면 미리보기가 나와요</div>}</div>
                 <div className="pf-shot-buttons">
-                  <label className="outline-button compact"><ImagePlus size={15} /> 내 캡처 이미지 올리기
+                  <label className="pf-btn small"><ImagePlus size={15} /> 내 캡처 이미지 올리기
                     <input type="file" accept="image/*" hidden disabled={busy || !draft.url} onChange={(e) => void pickScreenshot(e.target.files?.[0])} />
                   </label>
-                  {draft.screenshot && <button className="outline-button compact" onClick={() => setDraft({ ...draft, screenshot: "" })}>자동 캡처로 되돌리기</button>}
+                  {draft.screenshot && <button className="pf-btn small" onClick={() => setDraft({ ...draft, screenshot: "" })}>자동 캡처로 되돌리기</button>}
                 </div>
-                <small className="pf-hint">이미지를 올리지 않으면 웹앱 화면을 자동으로 캡처해서 보여 줘요.</small>
+                <span className="pf-hint">이미지를 올리지 않으면, 저장 후 사이트가 다시 배포될 때 웹앱 첫 화면을 자동으로 캡처해요 (2~3분).</span>
               </div>
             </div>
-            <div className="modal-actions">
-              <button className="outline-button" onClick={() => setDraft(null)}>취소</button>
-              <button className="primary-button" disabled={busy || !draft.title.trim() || !draft.url} onClick={saveDraft}>{draft.isNew ? "목록에 추가" : "수정 완료"}</button>
+            <div className="pf-modal-actions">
+              <button className="pf-btn" onClick={() => setDraft(null)}>취소</button>
+              <button className="pf-btn primary" disabled={busy || !draft.title.trim() || !draft.url} onClick={saveDraft}>{draft.isNew ? "목록에 추가" : "수정 완료"}</button>
             </div>
           </section>
         </div>
       )}
-      {notice && <div className="notice-toast" role="status">{notice}<button aria-label="알림 닫기" onClick={() => setNotice("")}><X size={15} /></button></div>}
+      {notice && <div className="pf-toast" role="status">{notice}<button aria-label="알림 닫기" onClick={() => setNotice("")}><X size={15} /></button></div>}
     </div>
   );
 }

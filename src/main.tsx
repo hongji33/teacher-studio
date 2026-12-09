@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
 
+const App = lazy(() => import("./App"));
 const Portfolio = lazy(() => import("./portfolio/Portfolio"));
 const PortfolioAdmin = lazy(() => import("./portfolio/PortfolioAdmin"));
 
@@ -20,7 +20,8 @@ function useHash() {
 
 function Root() {
   const hash = useHash();
-  const page = hash.startsWith("#/portfolio/admin") ? <PortfolioAdmin /> : hash.startsWith("#/portfolio") ? <Portfolio /> : <App />;
+  // The gallery is the home page. The work log stays reachable at #/work but is not in the menu.
+  const page = hash.startsWith("#/portfolio/admin") ? <PortfolioAdmin /> : hash.startsWith("#/work") ? <App /> : <Portfolio />;
   return <Suspense fallback={null}>{page}</Suspense>;
 }
 

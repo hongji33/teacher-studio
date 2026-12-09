@@ -61,17 +61,12 @@ export async function loadPortfolio(): Promise<PortfolioData> {
   throw lastError instanceof Error ? lastError : Error("포트폴리오를 불러오지 못했습니다.");
 }
 
-/** Uploaded captures live in the repo; anything else falls back to an automatic screenshot of the site. */
-export function screenshotSrc(app: PortfolioApp) {
-  if (app.screenshot) {
-    if (isHttpUrl(app.screenshot)) return app.screenshot;
-    return RAW_BASE + app.screenshot.replace(/^\/+/, "");
-  }
-  return autoScreenshot(app.url);
-}
-
-export function autoScreenshot(url: string) {
-  return `https://s.wordpress.com/mshots/v1/${encodeURIComponent(url)}?w=1200&h=750`;
+/** Image sources to try in order: an uploaded capture, then the capture taken at deploy time. */
+export function shotCandidates(app: PortfolioApp) {
+  const list: string[] = [];
+  if (app.screenshot) list.push(isHttpUrl(app.screenshot) ? app.screenshot : RAW_BASE + app.screenshot.replace(/^\/+/, ""));
+  if (/^[\w-]+$/.test(app.id)) list.push(`./portfolio-shots/${app.id}.jpg`);
+  return list;
 }
 
 export function slugFromUrl(url: string) {

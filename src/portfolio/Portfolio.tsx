@@ -1,112 +1,147 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink, Github, LayoutGrid, Search, Settings } from "lucide-react";
-import { loadPortfolio, screenshotSrc } from "./data";
+import { ArrowUpRight, Search, Settings } from "lucide-react";
+import { loadPortfolio, shotCandidates } from "./data";
 import type { PortfolioApp, PortfolioData } from "./types";
-import "../styles.css";
 import "./portfolio.css";
 
-export function Shot({ app }: { app: PortfolioApp }) {
-  const [failed, setFailed] = useState(false);
-  const src = screenshotSrc(app);
-  useEffect(() => setFailed(false), [src]);
-  if (failed)
+const ROOM_NOTES: Record<string, string> = {
+  "미술 수업": "감상, 표현, 미술사를 교실에서 바로 해 볼 수 있게 만든 수업용 웹앱이에요.",
+  "진로·학습": "진로 탐색과 교과 학습을 돕는 활동 도구예요.",
+  "동아리·학급": "동아리와 학급에서 함께 쓰는 웹앱이에요.",
+  "업무 도구": "연수, 교실 배정, 업무 정리처럼 학교 일을 덜어 주는 도구예요.",
+  기타: "수업 밖에서 필요해서 만든 웹앱이에요.",
+};
+
+export function Shot({ app, eager = false }: { app: PortfolioApp; eager?: boolean }) {
+  const sources = useMemo(() => shotCandidates(app), [app]);
+  const [index, setIndex] = useState(0);
+  useEffect(() => setIndex(0), [sources]);
+  if (index >= sources.length)
     return (
       <div className="pf-shot pf-shot-empty" aria-hidden="true">
-        <LayoutGrid size={28} />
         <span>{app.title}</span>
       </div>
     );
   return (
-    <img className="pf-shot" src={src} alt={`${app.title} 화면`} loading="lazy" onError={() => setFailed(true)} />
+    <img
+      className="pf-shot"
+      src={sources[index]}
+      alt={`${app.title} 첫 화면`}
+      loading={eager ? "eager" : "lazy"}
+      onError={() => setIndex((i) => i + 1)}
+    />
   );
+}
+
+function roomId(category: string) {
+  return "room-" + encodeURIComponent(category).replace(/%/g, "");
 }
 
 export default function Portfolio() {
   const [data, setData] = useState<PortfolioData | null>(null);
   const [error, setError] = useState("");
-  const [category, setCategory] = useState("전체");
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    document.title = "포트폴리오 · Teacher Studio";
+    document.title = "지연샘의 웹앱 갤러리";
     loadPortfolio().then(setData, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 
-  const apps = useMemo(
-    () => (data?.apps || []).filter((a) => a.visible).sort((a, b) => a.order - b.order),
-    [data],
-  );
-  const categories = useMemo(
-    () => (data?.categories || []).filter((c) => apps.some((a) => a.category === c)),
-    [data, apps],
-  );
+  const apps = useMemo(() => (data?.apps || []).filter((a) => a.visible).sort((a, b) => a.order - b.order), [data]);
   const q = query.trim().toLowerCase();
-  const shown = apps.filter(
-    (a) =>
-      (category === "전체" || a.category === category) &&
-      (!q || [a.title, a.description, a.category].join(" ").toLowerCase().includes(q)),
-  );
+  const matches = q ? apps.filter((a) => [a.title, a.description, a.category].join(" ").toLowerCase().includes(q)) : apps;
+  const rooms = useMemo(() => {
+    const names = [...(data?.categories || [])];
+    for (const a of apps) if (!names.includes(a.category)) names.push(a.category);
+    return names.map((name) => ({ name, apps: matches.filter((a) => a.category === name) })).filter((r) => r.apps.length);
+  }, [data, apps, matches]);
+  const featured = apps.slice(0, 5);
+
+  function goRoom(name: string) {
+    document.getElementById(roomId(name))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
-    <div className="work-app">
-      <header className="work-topbar">
-        <a className="work-brand" href="#/portfolio">
-          <span className="brand-mark"><LayoutGrid size={20} /></span>
-          <span>웹앱 포트폴리오<small>수업과 업무를 위해 만든 웹앱</small></span>
+    <div className="pf">
+      <nav className="pf-nav" aria-label="전시실">
+        <a className="pf-logo" href="#/">
+          <b>지연샘의 웹앱 갤러리</b>
+          <span>미술 교사가 직접 만든 수업·업무 웹앱</span>
         </a>
-        <div className="top-actions">
-          <a className="quiet-button" href="#/"><ArrowLeft size={16} /> 업무기록</a>
-          <a className="quiet-button" href="#/portfolio/admin"><Settings size={16} /> 관리</a>
+        <div className="pf-rooms">
+          {rooms.map((r) => (
+            <button key={r.name} onClick={() => goRoom(r.name)}>{r.name}</button>
+          ))}
         </div>
-      </header>
+        <div className="pf-nav-tools">
+          <label className="pf-find">
+            <Search size={16} aria-hidden="true" />
+            <input id="pf-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="작품 찾기" aria-label="웹앱 검색" />
+          </label>
+          <a className="pf-admin-link" href="#/portfolio/admin" aria-label="관리" title="관리"><Settings size={17} /></a>
+        </div>
+      </nav>
 
-      <main className="work-main">
-        <section className="work-hero">
-          <div>
-            <p className="eyebrow"><LayoutGrid size={15} /> 직접 만든 웹앱 {apps.length}개</p>
-            <h1>교실에서 쓰려고 만든<br className="mobile-break" /> 웹앱을 모았어요.</h1>
-            <p className="hero-sub">카드를 누르면 웹앱이 새 탭에서 열립니다.</p>
-          </div>
-        </section>
-
-        <div className="pf-toolbar">
-          <div className="pf-chips" role="tablist" aria-label="분류">
-            {["전체", ...categories].map((c) => (
-              <button key={c} role="tab" aria-selected={category === c} className={category === c ? "pf-chip active" : "pf-chip"} onClick={() => setCategory(c)}>
-                {c}
+      <header className="pf-hero">
+        <div className="pf-hero-text">
+          <h1>교실에서 태어난<br />웹앱 {apps.length || ""}점</h1>
+          <p>미술 수업에서 쓰려고 하나씩 만든 웹앱을 전시실처럼 모았어요. 작품을 누르면 바로 열어 볼 수 있어요.</p>
+          <div className="pf-hero-rooms">
+            {rooms.map((r) => (
+              <button key={r.name} onClick={() => goRoom(r.name)}>
+                <span>{r.name}</span>
+                <b>{r.apps.length}</b>
               </button>
             ))}
           </div>
-          <label className="search-box pf-search">
-            <Search size={17} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="웹앱 검색" />
-          </label>
         </div>
-
-        {error && <div className="sync-message error-message" role="alert">{error}</div>}
-        {!data && !error && <p className="pf-empty">불러오는 중…</p>}
-        {data && !shown.length && <p className="pf-empty">조건에 맞는 웹앱이 없어요.</p>}
-
-        <section className="pf-grid">
-          {shown.map((app) => (
-            <article key={app.id} className="pf-card">
-              <a className="pf-shot-link" href={app.url} target="_blank" rel="noopener noreferrer">
-                <Shot app={app} />
-              </a>
-              <div className="pf-body">
-                <span className="pf-cat">{app.category}</span>
-                <h2><a href={app.url} target="_blank" rel="noopener noreferrer">{app.title}</a></h2>
-                <p>{app.description}</p>
-                <div className="pf-links">
-                  <a className="primary-button" href={app.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> 열기</a>
-                  {app.repo && <a className="outline-button" href={app.repo} target="_blank" rel="noopener noreferrer"><Github size={15} /> 코드</a>}
-                </div>
-              </div>
-            </article>
+        <div className="pf-wall" aria-label="대표 작품">
+          {featured.map((app, i) => (
+            <a key={app.id} className={`pf-hang pf-hang-${i + 1}`} href={app.url} target="_blank" rel="noopener noreferrer">
+              <span className="pf-mat"><Shot app={app} eager /></span>
+              <span className="pf-plate">{app.title}</span>
+            </a>
           ))}
-        </section>
-        <p className="pf-note">화면 캡처가 처음 표시될 때는 몇 초 정도 걸릴 수 있어요.</p>
+        </div>
+      </header>
+
+      <main className="pf-main">
+        {error && <p className="pf-status" role="alert">목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요. ({error})</p>}
+        {!data && !error && <p className="pf-status">작품을 거는 중…</p>}
+        {data && q && !matches.length && <p className="pf-status">'{query}'에 맞는 웹앱이 없어요.</p>}
+
+        {rooms.map((room) => (
+          <section key={room.name} id={roomId(room.name)} className="pf-room">
+            <div className="pf-room-head">
+              <h2>{room.name}</h2>
+              <p>{ROOM_NOTES[room.name] || "직접 만든 웹앱이에요."}</p>
+              <span className="pf-count">{room.apps.length}점</span>
+            </div>
+            <div className="pf-grid">
+              {room.apps.map((app) => (
+                <article key={app.id} className="pf-work">
+                  <a className="pf-frame" href={app.url} target="_blank" rel="noopener noreferrer" aria-label={`${app.title} 열기`}>
+                    <span className="pf-mat"><Shot app={app} /></span>
+                  </a>
+                  <div className="pf-label">
+                    <h3>{app.title}</h3>
+                    <p>{app.description}</p>
+                    <div className="pf-label-links">
+                      <a href={app.url} target="_blank" rel="noopener noreferrer">웹앱 열기 <ArrowUpRight size={15} /></a>
+                      {app.repo && <a className="pf-code" href={app.repo} target="_blank" rel="noopener noreferrer">코드 보기</a>}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
       </main>
+
+      <footer className="pf-foot">
+        <b>지연샘의 웹앱 갤러리</b>
+        <span>모든 웹앱은 GitHub Pages에서 무료로 열려요. <a href="https://github.com/hongji33" target="_blank" rel="noopener noreferrer">GitHub 저장소 보기</a></span>
+      </footer>
     </div>
   );
 }
