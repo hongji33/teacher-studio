@@ -29,6 +29,16 @@ jobs:
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+      - name: Capture portfolio screenshots
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          mkdir -p /tmp/capture && cd /tmp/capture
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+          cp "$GITHUB_WORKSPACE/scripts/capture-portfolio.mjs" .
+          node capture-portfolio.mjs "$GITHUB_WORKSPACE/public/portfolio.json" "$GITHUB_WORKSPACE/dist/portfolio-shots"
       - name: Preserve legacy dist links
         run: |
           mkdir -p dist/dist
