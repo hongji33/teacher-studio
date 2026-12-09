@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BookOpen, Search, Settings, X } from "lucide-react";
-import { loadPortfolio, shotCandidates } from "./data";
+import { publicLoad } from "./api";
+import { loadBundled, parseGuide, shotCandidates } from "./data";
 import type { PortfolioApp, PortfolioData } from "./types";
 import "./portfolio.css";
 
@@ -33,6 +34,32 @@ export function Shot({ app, eager = false }: { app: PortfolioApp; eager?: boolea
   );
 }
 
+function GuideBody({ app }: { app: PortfolioApp }) {
+  const g = parseGuide(app.guide);
+  const empty = !g.steps.length && !g.entry && !g.tips.length;
+  return (
+    <>
+      <span className="pf-mat pf-guide-shot"><Shot app={app} /></span>
+      <p className="pf-guide-desc">{app.description}</p>
+      {g.audience && <p className="pf-guide-for"><b>이럴 때 써요</b> {g.audience}</p>}
+      {(g.entry || g.passwords) && (
+        <dl className="pf-guide-teacher">
+          {g.entry && (<><dt>들어가기</dt><dd>{g.entry}</dd></>)}
+          {g.passwords && (<><dt>비밀번호</dt><dd>{g.passwords}<small>실제 번호는 관리 페이지의 선생님 메모에 있어요.</small></dd></>)}
+        </dl>
+      )}
+      {g.steps.length > 0 && (
+        <>
+          <h3>이렇게 써요</h3>
+          <ol className="pf-steps">{g.steps.map((line, i) => <li key={i}>{line}</li>)}</ol>
+        </>
+      )}
+      {g.tips.map((tip, i) => <p key={i} className="pf-tip"><b>팁</b> {tip}</p>)}
+      {empty && <p className="pf-guide-desc">아직 사용 안내가 없어요. 웹앱을 열어 둘러보세요.</p>}
+    </>
+  );
+}
+
 function roomId(category: string) {
   return "room-" + encodeURIComponent(category).replace(/%/g, "");
 }
@@ -52,7 +79,10 @@ export default function Portfolio() {
 
   useEffect(() => {
     document.title = "지연샘의 웹앱 갤러리";
-    loadPortfolio().then(setData, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    // Show the bundled list right away, then switch to the live list saved from the admin page.
+    let live = false;
+    loadBundled().then((d) => { if (!live) setData(d); }, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    publicLoad().then((d) => { if (d) { live = true; setData(d); setError(""); } }).catch(() => {});
   }, []);
 
   const apps = useMemo(() => (data?.apps || []).filter((a) => a.visible).sort((a, b) => a.order - b.order), [data]);
@@ -153,16 +183,7 @@ export default function Portfolio() {
               <h2 id="pf-guide-title">{guideApp.title}</h2>
               <button aria-label="닫기" onClick={() => setGuideApp(null)}><X size={18} /></button>
             </div>
-            <span className="pf-mat pf-guide-shot"><Shot app={guideApp} /></span>
-            <p className="pf-guide-desc">{guideApp.description}</p>
-            <h3>이렇게 써요</h3>
-            {guideApp.guide.trim() ? (
-              <ol className="pf-steps">
-                {guideApp.guide.split("\n").map((line) => line.trim()).filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}
-              </ol>
-            ) : (
-              <p className="pf-guide-desc">아직 사용 안내가 없어요. 웹앱을 열어 둘러보세요.</p>
-            )}
+            <GuideBody app={guideApp} />
             <div className="pf-modal-actions">
               <button className="pf-btn" onClick={() => setGuideApp(null)}>닫기</button>
               <a className="pf-btn primary" href={guideApp.url} target="_blank" rel="noopener noreferrer">웹앱 열기 <ArrowUpRight size={15} /></a>

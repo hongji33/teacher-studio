@@ -11,15 +11,12 @@ export type PortfolioApp = {
   order: number;
   /** Public how-to, one step per line. Shown to everyone. */
   guide: string;
-  /** Teacher-only note (passwords etc.), encrypted with the admin note password. Never plain text. */
-  secret?: string;
+  /** Teacher-only note (passwords etc.). Kept in the Apps Script store and only sent to the admin page. */
+  note?: string;
 };
 
 export type PortfolioData = {
   version: 1;
   categories: string[];
   apps: PortfolioApp[];
-  /** Salt and check value for the encrypted teacher notes. */
-  secretSalt?: string;
-  secretCheck?: string;
 };

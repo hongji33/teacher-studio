@@ -69,6 +69,14 @@ body { margin: 0; }
 .pf-guide-shot { margin-bottom: 14px; padding: 8px; }
 .pf-guide-desc { margin: 0 0 18px; color: var(--soft-ink); font-size: 16px; }
 .pf-guide h3 { margin: 0 0 10px; font-family: "Nanum Myeongjo", serif; font-size: 19px; font-weight: 800; }
+.pf-guide-for { margin: -6px 0 16px; font-size: 15px; }
+.pf-guide-for b { margin-right: 6px; padding: 2px 8px; border-radius: 4px; background: #eef0fb; color: var(--wall); font-size: 13px; }
+.pf-guide-teacher { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 0 0 20px; padding: 14px 16px; border: 1px solid #d9dcef; border-radius: 10px; background: #f7f8fd; font-size: 15px; }
+.pf-guide-teacher dt { font-weight: 700; color: var(--wall); white-space: nowrap; }
+.pf-guide-teacher dd { margin: 0; }
+.pf-guide-teacher small { display: block; margin-top: 2px; color: var(--soft-ink); font-size: 13px; }
+.pf-tip { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: #fff6f3; font-size: 15px; }
+.pf-tip b { margin-right: 6px; color: var(--accent); }
 .pf-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .pf-steps li { position: relative; padding: 10px 0 10px 44px; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.6; counter-increment: step; }
 .pf-steps li::before { content: counter(step); position: absolute; left: 0; top: 9px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--wall); color: #fff; font-family: "Nanum Myeongjo", serif; font-size: 15px; font-weight: 800; }

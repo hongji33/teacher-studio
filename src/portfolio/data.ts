@@ -3,6 +3,7 @@ import type { PortfolioApp, PortfolioData } from "./types";
 export const OWNER = "hongji33";
 export const REPO = "teacher-studio";
 export const BRANCH = "main";
+// Used by the older GitHub-token saving code (github.ts), kept so that file still builds.
 export const DATA_PATH = "public/portfolio.json";
 export const SHOT_DIR = "public/portfolio-shots";
 const RAW_BASE = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/`;
@@ -34,34 +35,24 @@ export function validatePortfolio(value: unknown): PortfolioData {
   });
   return {
     version: 1,
-    ...(typeof d.secretSalt === "string" && typeof d.secretCheck === "string" ? { secretSalt: d.secretSalt, secretCheck: d.secretCheck } : {}),
     categories: d.categories.filter((c) => typeof c === "string" && c.trim()),
     apps: apps.map((a, i) => ({
       ...a,
       repo: typeof a.repo === "string" && isHttpUrl(a.repo) ? a.repo : "",
       screenshot: typeof a.screenshot === "string" ? a.screenshot : "",
       guide: typeof a.guide === "string" ? a.guide : "",
-      secret: typeof a.secret === "string" && a.secret ? a.secret : undefined,
+      note: typeof a.note === "string" && a.note ? a.note : undefined,
       visible: a.visible !== false,
       order: Number.isFinite(a.order) ? a.order : i,
     })),
   };
 }
 
-/** Public page: newest copy from the repo first, the deployed copy as a fallback. */
-export async function loadPortfolio(): Promise<PortfolioData> {
-  const sources = [`${RAW_BASE}${DATA_PATH}?t=${Date.now()}`, "./portfolio.json"];
-  let lastError: unknown;
-  for (const src of sources) {
-    try {
-      const res = await fetch(src, { cache: "no-store" });
-      if (!res.ok) throw Error(`HTTP ${res.status}`);
-      return validatePortfolio(await res.json());
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError instanceof Error ? lastError : Error("포트폴리오를 불러오지 못했습니다.");
+/** The list bundled with the site; used until the Apps Script store has a saved list. */
+export async function loadBundled(): Promise<PortfolioData> {
+  const res = await fetch("./portfolio.json", { cache: "no-store" });
+  if (!res.ok) throw Error(`포트폴리오를 불러오지 못했어요 (HTTP ${res.status})`);
+  return validatePortfolio(await res.json());
 }
 
 /** Image sources to try in order: an uploaded capture, then the capture taken at deploy time. */
@@ -80,4 +71,22 @@ export function slugFromUrl(url: string) {
   } catch {
     return "app";
   }
+}
+
+export type ParsedGuide = { audience: string; entry: string; passwords: string; steps: string[]; tips: string[] };
+
+/** Guide text is one item per line. Lines may start with 대상:, 들어가기:, 비밀번호: or 팁:. Other lines are steps. */
+export function parseGuide(text: string): ParsedGuide {
+  const out: ParsedGuide = { audience: "", entry: "", passwords: "", steps: [], tips: [] };
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^(대상|들어가기|비밀번호|팁)\s*[:：]\s*(.*)$/);
+    if (!m) out.steps.push(line);
+    else if (m[1] === "대상") out.audience = m[2];
+    else if (m[1] === "들어가기") out.entry = m[2];
+    else if (m[1] === "비밀번호") out.passwords = m[2];
+    else out.tips.push(m[2]);
+  }
+  return out;
 }
