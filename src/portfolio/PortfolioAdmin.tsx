@@ -9,6 +9,51 @@ import { decryptText, deriveKey, encryptText, makeCheck, newSalt, verifyCheck } 
 import type { PortfolioApp, PortfolioData } from "./types";
 import "./portfolio.css";
 
+// Light lock in front of the admin page. Only the SHA-256 of the PIN is kept here.
+// Real protection is the GitHub token: without it nothing can be saved.
+const ADMIN_PIN_HASH = "7435242c50614bf90b6cf5f4eaed709af3afea3bf9c0c71f2383f4bb5f33d84c";
+const GATE_KEY = "teacher-studio:admin-open";
+
+async function sha256Hex(text: string) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function AdminGate({ onOpen }: { onOpen: () => void }) {
+  const [pin, setPin] = useState("");
+  const [wrong, setWrong] = useState(false);
+  async function check() {
+    if ((await sha256Hex(pin.trim())) === ADMIN_PIN_HASH) {
+      sessionStorage.setItem(GATE_KEY, "1");
+      onOpen();
+    } else {
+      setWrong(true);
+      setPin("");
+    }
+  }
+  return (
+    <div className="pf">
+      <main className="pf-admin-main">
+        <section className="pf-login pf-gate">
+          <h1><Lock size={24} /> 관리자 비밀번호</h1>
+          <p>전시 관리는 선생님만 들어갈 수 있어요.</p>
+          <div className="pf-login-row">
+            <input id="pf-admin-pin" type="password" inputMode="numeric" autoFocus value={pin} onChange={(e) => { setPin(e.target.value); setWrong(false); }} onKeyDown={(e) => e.key === "Enter" && void check()} placeholder="비밀번호" autoComplete="off" />
+            <button className="pf-btn primary" onClick={() => void check()} disabled={!pin.trim()}>들어가기</button>
+          </div>
+          {wrong && <p className="pf-error" role="alert">비밀번호가 맞지 않아요.</p>}
+          <a className="pf-btn small" href="#/"><ArrowLeft size={15} /> 갤러리로 돌아가기</a>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default function PortfolioAdmin() {
+  const [open, setOpen] = useState(() => sessionStorage.getItem(GATE_KEY) === "1");
+  return open ? <AdminPanel /> : <AdminGate onOpen={() => setOpen(true)} />;
+}
+
 const PAGES_BASE = `https://${OWNER}.github.io/`;
 
 function storedToken() {
@@ -38,7 +83,7 @@ function blankDraft(category: string, order: number): Draft {
   return { id: "", title: "", description: "", url: "", repo: "", category, screenshot: "", visible: true, order, guide: "", isNew: true, address: "" };
 }
 
-export default function PortfolioAdmin() {
+function AdminPanel() {
   const [token, setToken] = useState(storedToken);
   const [tokenInput, setTokenInput] = useState("");
   const [remember, setRemember] = useState(true);
