@@ -203,4 +203,4 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 @media (max-width: 640px) {
   .help-steps li { grid-template-columns: 1fr; gap: 4px; }
   .help-steps span { font-size: 10px; }
-}
+}.portfolio-link { text-decoration: none; }

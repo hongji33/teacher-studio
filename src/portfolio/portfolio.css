@@ -1,0 +1,51 @@
+.work-topbar a.quiet-button { text-decoration: none; }
+.pf-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.pf-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.pf-chip { min-height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #536179; font-size: 12px; font-weight: 700; }
+.pf-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pf-search { width: min(100%, 260px); padding: 0 11px; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.pf-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 4px 18px #25355208; transition: transform .16s ease, box-shadow .16s ease; }
+.pf-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px #2535521a; }
+.pf-shot-link { display: block; border-bottom: 1px solid var(--line); background: var(--soft); }
+.pf-shot { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: var(--soft); }
+.pf-shot-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #9aa5b8; font-size: 12px; font-weight: 700; text-align: center; padding: 10px; }
+.pf-body { display: flex; flex-direction: column; flex: 1; padding: 15px 17px 17px; }
+.pf-cat { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: #eef1fb; color: #4f63a8; font-size: 10px; font-weight: 700; }
+.pf-body h2 { margin: 9px 0 6px; font-size: 16px; letter-spacing: -.4px; }
+.pf-body h2 a { color: inherit; text-decoration: none; }
+.pf-body p { flex: 1; margin: 0 0 14px; color: #68758b; font-size: 12.5px; line-height: 1.65; }
+.pf-links { display: flex; gap: 7px; }
+.pf-links a { text-decoration: none; min-height: 34px; }
+.pf-empty, .pf-note { color: var(--muted); font-size: 12px; text-align: center; margin: 26px 0; }
+.pf-login { max-width: 620px; margin: 20px auto; padding-bottom: 22px; }
+.pf-login h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 18px; }
+.pf-login p, .pf-login li { color: #5d6a80; font-size: 13px; line-height: 1.7; }
+.pf-login code { padding: 1px 5px; border-radius: 5px; background: var(--soft); }
+.pf-login-row { display: flex; gap: 8px; margin: 14px 0 10px; }
+.pf-login-row input { flex: 1; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; }
+.pf-check { display: flex; align-items: center; gap: 7px; color: #68758b; font-size: 12px; }
+.pf-admin-list { display: flex; flex-direction: column; gap: 10px; }
+.pf-row { display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+.pf-row.pf-hidden { opacity: .55; }
+.pf-row-shot .pf-shot { border-radius: 8px; border: 1px solid var(--line); }
+.pf-row-text { min-width: 0; }
+.pf-row-text b { font-size: 14px; }
+.pf-row-text small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-row-text small a { color: #5b72c4; }
+.pf-row-text p { margin: 5px 0 0; color: #68758b; font-size: 12px; line-height: 1.55; }
+.pf-row-actions { display: flex; gap: 5px; }
+.pf-row-actions button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #536179; }
+.pf-row-actions button:hover:not(:disabled) { background: var(--soft); }
+.pf-row-actions button.danger { color: #c4473f; }
+.pf-hint { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.pf-shot-field > span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: #536179; }
+.pf-shot-preview { max-width: 320px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.pf-shot-buttons { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+.pf-shot-buttons label { cursor: pointer; }
+@media (max-width: 700px) {
+  .pf-row { grid-template-columns: 96px 1fr; }
+  .pf-row-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .pf-search { width: 100%; }
+}
+.pf-shot-link { text-decoration: none; }

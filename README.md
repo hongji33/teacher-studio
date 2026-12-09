@@ -23,6 +23,13 @@ Google Sheets API가 꺼져 있다는 오류가 표시되면 Firebase 프로젝�
 
 웹앱에서 기존 Firebase 또는 브라우저 저장 기록을 자동으로 옮기지는 않습니다. 기존 Google 시트의 행은 그대로 웹앱에 표시됩니다.
 
+## 웹앱 포트폴리오
+
+- 상단의 포트폴리오 버튼(주소 끝 #/portfolio)에서 직접 만든 웹앱을 캡처 화면, 간단한 소개, 열기 링크와 함께 보여 줍니다.
+- 관리 페이지(#/portfolio/admin)에서 웹앱을 추가·수정·삭제하고, 숨기거나 순서를 바꿀 수 있습니다. 저장소 이름(예: art-vp)만 입력해도 https://hongji33.github.io/art-vp/ 주소가 채워집니다.
+- 목록은 public/portfolio.json 파일에 있습니다. 관리 페이지는 GitHub 토큰(teacher-studio 저장소만, Contents 읽기·쓰기)으로 이 파일을 직접 고쳐 저장하므로 모든 방문자에게 같은 목록이 보입니다. 토큰은 관리하는 브라우저에만 저장됩니다.
+- 캡처 화면을 올리지 않으면 웹앱 화면을 자동으로 캡처해 보여 줍니다. 직접 올린 이미지는 public/portfolio-shots 폴더에 저장됩니다.
+
 ## 개발 및 배포
 
 로컬 실행: npm install, npm run dev. 빌드 확인: npm run build.
