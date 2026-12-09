@@ -64,7 +64,17 @@ body { margin: 0; }
 .pf-label-links { display: flex; align-items: center; gap: 16px; font-size: 14px; }
 .pf-label-links a { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; color: var(--accent); font-weight: 700; text-decoration: none; }
 .pf-label-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.pf-label-links a.pf-code { color: var(--soft-ink); font-weight: 500; }
+.pf-guide-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 500; }
+.pf-guide-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pf-guide-shot { margin-bottom: 14px; padding: 8px; }
+.pf-guide-desc { margin: 0 0 18px; color: var(--soft-ink); font-size: 16px; }
+.pf-guide h3 { margin: 0 0 10px; font-family: "Nanum Myeongjo", serif; font-size: 19px; font-weight: 800; }
+.pf-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.pf-steps li { position: relative; padding: 10px 0 10px 44px; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.6; counter-increment: step; }
+.pf-steps li::before { content: counter(step); position: absolute; left: 0; top: 9px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--wall); color: #fff; font-family: "Nanum Myeongjo", serif; font-size: 15px; font-weight: 800; }
+.pf-secret { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--accent); background: #fff6f3; color: var(--ink); font-size: 14px; white-space: pre-wrap; }
+.pf-lockbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 12px 14px; border-radius: 10px; background: #f3f4fa; font-size: 14px; }
+.pf-lockbar input { min-height: 38px; padding: 0 10px; border: 1px solid #c9ccd6; border-radius: 8px; font-size: 16px; }
 
 .pf-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-top: 64px; padding: 28px max(4vw, 16px); background: var(--wall-deep); color: #dfe4ff; font-size: 14px; }
 .pf-foot b { color: #fff; font-family: "Nanum Myeongjo", serif; font-size: 17px; }
@@ -136,7 +146,7 @@ body { margin: 0; }
 .pf-shot-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .pf-shot-buttons label { cursor: pointer; flex-direction: row; }
 .pf-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-.pf-toast { position: fixed; left: 50%; bottom: 20px; z-index: 60; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 12px 16px; transform: translateX(-50%); border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; }
+.pf-toast { position: fixed; left: 50%; bottom: 20px; z-index: 40; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 12px 16px; transform: translateX(-50%); border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; }
 .pf-toast button { border: 0; background: none; color: #fff; }
 @media (max-width: 600px) {
   .pf-row { grid-template-columns: 90px minmax(0, 1fr); }

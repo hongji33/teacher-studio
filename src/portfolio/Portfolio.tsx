@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Search, Settings } from "lucide-react";
+import { ArrowUpRight, BookOpen, Search, Settings, X } from "lucide-react";
 import { loadPortfolio, shotCandidates } from "./data";
 import type { PortfolioApp, PortfolioData } from "./types";
 import "./portfolio.css";
@@ -41,6 +41,14 @@ export default function Portfolio() {
   const [data, setData] = useState<PortfolioData | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [guideApp, setGuideApp] = useState<PortfolioApp | null>(null);
+
+  useEffect(() => {
+    if (!guideApp) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setGuideApp(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [guideApp]);
 
   useEffect(() => {
     document.title = "지연샘의 웹앱 갤러리";
@@ -128,7 +136,7 @@ export default function Portfolio() {
                     <p>{app.description}</p>
                     <div className="pf-label-links">
                       <a href={app.url} target="_blank" rel="noopener noreferrer">웹앱 열기 <ArrowUpRight size={15} /></a>
-                      {app.repo && <a className="pf-code" href={app.repo} target="_blank" rel="noopener noreferrer">코드 보기</a>}
+                      <button className="pf-guide-btn" onClick={() => setGuideApp(app)}><BookOpen size={15} /> 앱 안내</button>
                     </div>
                   </div>
                 </article>
@@ -137,6 +145,31 @@ export default function Portfolio() {
           </section>
         ))}
       </main>
+
+      {guideApp && (
+        <div className="pf-modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setGuideApp(null); }}>
+          <section className="pf-modal pf-guide" role="dialog" aria-modal="true" aria-labelledby="pf-guide-title">
+            <div className="pf-modal-head">
+              <h2 id="pf-guide-title">{guideApp.title}</h2>
+              <button aria-label="닫기" onClick={() => setGuideApp(null)}><X size={18} /></button>
+            </div>
+            <span className="pf-mat pf-guide-shot"><Shot app={guideApp} /></span>
+            <p className="pf-guide-desc">{guideApp.description}</p>
+            <h3>이렇게 써요</h3>
+            {guideApp.guide.trim() ? (
+              <ol className="pf-steps">
+                {guideApp.guide.split("\n").map((line) => line.trim()).filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}
+              </ol>
+            ) : (
+              <p className="pf-guide-desc">아직 사용 안내가 없어요. 웹앱을 열어 둘러보세요.</p>
+            )}
+            <div className="pf-modal-actions">
+              <button className="pf-btn" onClick={() => setGuideApp(null)}>닫기</button>
+              <a className="pf-btn primary" href={guideApp.url} target="_blank" rel="noopener noreferrer">웹앱 열기 <ArrowUpRight size={15} /></a>
+            </div>
+          </section>
+        </div>
+      )}
 
       <footer className="pf-foot">
         <b>지연샘의 웹앱 갤러리</b>

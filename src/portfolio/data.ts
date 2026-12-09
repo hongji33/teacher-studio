@@ -34,11 +34,14 @@ export function validatePortfolio(value: unknown): PortfolioData {
   });
   return {
     version: 1,
+    ...(typeof d.secretSalt === "string" && typeof d.secretCheck === "string" ? { secretSalt: d.secretSalt, secretCheck: d.secretCheck } : {}),
     categories: d.categories.filter((c) => typeof c === "string" && c.trim()),
     apps: apps.map((a, i) => ({
       ...a,
       repo: typeof a.repo === "string" && isHttpUrl(a.repo) ? a.repo : "",
       screenshot: typeof a.screenshot === "string" ? a.screenshot : "",
+      guide: typeof a.guide === "string" ? a.guide : "",
+      secret: typeof a.secret === "string" && a.secret ? a.secret : undefined,
       visible: a.visible !== false,
       order: Number.isFinite(a.order) ? a.order : i,
     })),

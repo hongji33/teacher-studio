@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, KeyRound, LogOut, Pencil, Plus, RefreshCw, Save, Trash2, X,
+  ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, KeyRound, Lock, LogOut, Pencil, Plus, RefreshCw, Save, Trash2, Unlock, X,
 } from "lucide-react";
 import { OWNER, SHOT_DIR, slugFromUrl } from "./data";
 import { imageFileToBase64, readRemote, TOKEN_KEY, uploadFile, writeRemote } from "./github";
 import { Shot } from "./Portfolio";
+import { decryptText, deriveKey, encryptText, makeCheck, newSalt, verifyCheck } from "./secret";
 import type { PortfolioApp, PortfolioData } from "./types";
 import "./portfolio.css";
 
@@ -34,7 +35,7 @@ function uniqueId(data: PortfolioData, base: string) {
 type Draft = PortfolioApp & { isNew: boolean; address: string };
 
 function blankDraft(category: string, order: number): Draft {
-  return { id: "", title: "", description: "", url: "", repo: "", category, screenshot: "", visible: true, order, isNew: true, address: "" };
+  return { id: "", title: "", description: "", url: "", repo: "", category, screenshot: "", visible: true, order, guide: "", isNew: true, address: "" };
 }
 
 export default function PortfolioAdmin() {
@@ -48,9 +49,18 @@ export default function PortfolioAdmin() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [draftNote, setDraftNote] = useState("");
+  const [noteKey, setNoteKey] = useState<CryptoKey | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [notePass, setNotePass] = useState("");
 
   useEffect(() => { document.title = "포트폴리오 관리 · Teacher Studio"; }, []);
   useEffect(() => { if (token) void load(token); }, [token]);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -65,6 +75,8 @@ export default function PortfolioAdmin() {
       const remote = await readRemote(t);
       setData(remote.data);
       setSha(remote.sha);
+      setNoteKey(null);
+      setNotes({});
       setDirty(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -112,16 +124,59 @@ export default function PortfolioAdmin() {
     update({ ...data, apps: data.apps.filter((a) => a.id !== app.id) });
   }
 
-  function saveDraft() {
+  async function unlockNotes() {
+    if (!data) return;
+    const pass = notePass;
+    setBusy(true);
+    setError("");
+    try {
+      if (!data.secretSalt || !data.secretCheck) {
+        if (pass.length < 8) throw Error("메모 비밀번호는 8자 이상으로 정해 주세요. 학생이 짐작하기 어려운 것으로요.");
+        const salt = newSalt();
+        const key = await deriveKey(pass, salt);
+        update({ ...data, secretSalt: salt, secretCheck: await makeCheck(key) });
+        setNoteKey(key);
+        setNotes({});
+        setNotice("메모 비밀번호를 정했어요. '변경사항 저장'을 눌러야 저장돼요. 잊어버리면 메모를 열 수 없어요.");
+      } else {
+        const key = await deriveKey(pass, data.secretSalt);
+        if (!(await verifyCheck(key, data.secretCheck))) throw Error("메모 비밀번호가 맞지 않아요.");
+        const opened: Record<string, string> = {};
+        for (const a of data.apps) if (a.secret) opened[a.id] = await decryptText(key, a.secret).catch(() => "(메모를 열 수 없어요)");
+        setNoteKey(key);
+        setNotes(opened);
+      }
+      setNotePass("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function lockNotes() {
+    setNoteKey(null);
+    setNotes({});
+  }
+  function openDraft(next: Draft) {
+    setDraft(next);
+    setDraftNote(notes[next.id] || "");
+  }
+
+  async function saveDraft() {
     if (!data || !draft) return;
     const { address, isNew, ...rest } = draft;
     void address;
-    const app: PortfolioApp = { ...rest, title: rest.title.trim(), description: rest.description.trim(), category: rest.category.trim() || "기타" };
+    const app: PortfolioApp = { ...rest, title: rest.title.trim(), description: rest.description.trim(), guide: rest.guide.split("\n").map((l) => l.trim()).filter(Boolean).join("\n"), category: rest.category.trim() || "기타" };
     if (!app.title || !/^https?:\/\//.test(app.url)) {
       setError("웹앱 주소와 이름을 확인해 주세요.");
       return;
     }
     const id = isNew ? app.id || uniqueId(data, slugFromUrl(app.url)) : app.id;
+    if (noteKey) {
+      const note = draftNote.trim();
+      app.secret = note ? await encryptText(noteKey, note) : undefined;
+      setNotes((prev) => ({ ...prev, [id]: note }));
+    }
     const categories = data.categories.includes(app.category) ? data.categories : [...data.categories, app.category];
     const appsNext = isNew
       ? [{ ...app, id }, ...apps].map((a, order) => ({ ...a, order }))
@@ -210,7 +265,7 @@ export default function PortfolioAdmin() {
                 <p>웹앱 {apps.length}개 · 공개 {apps.filter((a) => a.visible).length}개. 맨 위 5개가 첫 화면 벽에 걸려요. 바꾼 뒤 <b>변경사항 저장</b>을 눌러 주세요.</p>
               </div>
               <div className="pf-actions">
-                <button className="pf-btn" disabled={!data || busy} onClick={() => data && setDraft(blankDraft(data.categories[0] || "기타", 0))}><Plus size={16} /> 웹앱 추가</button>
+                <button className="pf-btn" disabled={!data || busy} onClick={() => data && openDraft(blankDraft(data.categories[0] || "기타", 0))}><Plus size={16} /> 웹앱 추가</button>
                 <button className="pf-btn primary" disabled={!dirty || busy} onClick={() => void publish()}><Save size={16} /> {busy ? "처리 중…" : dirty ? "변경사항 저장" : "저장됨"}</button>
               </div>
             </div>
@@ -218,20 +273,39 @@ export default function PortfolioAdmin() {
             {error && <div className="pf-error" role="alert">{error}</div>}
             {!data && busy && <p className="pf-status">불러오는 중…</p>}
 
+            {data && (
+              <div className="pf-lockbar">
+                {noteKey ? (
+                  <>
+                    <Unlock size={16} /> <span>선생님 메모가 열려 있어요. 각 웹앱의 비밀번호 메모가 아래에 보여요.</span>
+                    <button className="pf-btn small" onClick={lockNotes}><Lock size={14} /> 잠그기</button>
+                  </>
+                ) : (
+                  <>
+                    <Lock size={16} />
+                    <span>{data.secretSalt ? "선생님 메모(비밀번호 등)를 보려면 메모 비밀번호를 넣어 주세요." : "교사·반별 비밀번호를 적어 둘 메모 비밀번호를 정해요 (8자 이상)."}</span>
+                    <input id="pf-note-pass" type="password" value={notePass} onChange={(e) => setNotePass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void unlockNotes()} placeholder="메모 비밀번호" autoComplete="off" />
+                    <button className="pf-btn small" disabled={busy || !notePass} onClick={() => void unlockNotes()}>{data.secretSalt ? "메모 열기" : "정하기"}</button>
+                  </>
+                )}
+              </div>
+            )}
+
             <section className="pf-list">
               {apps.map((app, i) => (
                 <div key={app.id} className={app.visible ? "pf-row" : "pf-row pf-hidden"}>
                   <div className="pf-row-shot"><span className="pf-mat"><Shot app={app} /></span></div>
                   <div className="pf-row-text">
-                    <b>{app.title}</b>{!app.visible && <span className="pf-tag">숨김</span>}{i < 5 && app.visible && <span className="pf-tag">첫 화면</span>}
+                    <b>{app.title}</b>{!app.visible && <span className="pf-tag">숨김</span>}{i < 5 && app.visible && <span className="pf-tag">첫 화면</span>}{app.secret && !noteKey && <span className="pf-tag">메모 잠김</span>}
                     <small>{app.category} · <a href={app.url} target="_blank" rel="noopener noreferrer">{app.url.replace(/^https?:\/\//, "")}</a></small>
                     <p>{app.description}</p>
+                    {noteKey && notes[app.id] && <div className="pf-secret">{notes[app.id]}</div>}
                   </div>
                   <div className="pf-row-actions">
                     <button aria-label="위로" title="위로" disabled={i === 0} onClick={() => move(app.id, -1)}><ArrowUp size={16} /></button>
                     <button aria-label="아래로" title="아래로" disabled={i === apps.length - 1} onClick={() => move(app.id, 1)}><ArrowDown size={16} /></button>
                     <button aria-label={app.visible ? "숨기기" : "보이기"} title={app.visible ? "공개 중 (누르면 숨김)" : "숨김 (누르면 공개)"} onClick={() => toggle(app.id)}>{app.visible ? <Eye size={16} /> : <EyeOff size={16} />}</button>
-                    <button aria-label="수정" title="수정" onClick={() => setDraft({ ...app, isNew: false, address: app.url })}><Pencil size={16} /></button>
+                    <button aria-label="수정" title="수정" onClick={() => openDraft({ ...app, isNew: false, address: app.url })}><Pencil size={16} /></button>
                     <button aria-label="삭제" title="삭제" className="danger" onClick={() => remove(app)}><Trash2 size={16} /></button>
                   </div>
                 </div>
@@ -256,6 +330,16 @@ export default function PortfolioAdmin() {
               </label>
               <label className="full">이름<input id="pf-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="예: 원근법 배우기" /></label>
               <label className="full">간단한 소개<textarea id="pf-desc" rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="어떤 수업·업무에 쓰는 웹앱인지 한두 문장으로 적어 주세요." /></label>
+              <label className="full">앱 안내 (모두에게 보여요, 한 줄에 한 단계)<textarea id="pf-guide" rows={4} value={draft.guide} onChange={(e) => setDraft({ ...draft, guide: e.target.value })} placeholder={"예: 반 비밀번호 4자리로 입장해요.\n퀴즈를 풀고 그림을 올려요."} />
+                <span className="pf-hint">실제 비밀번호는 여기 쓰지 마세요. 학생도 볼 수 있어요.</span>
+              </label>
+              <label className="full">선생님 메모 (나만 보기, 암호화)
+                {noteKey ? (
+                  <textarea id="pf-note" rows={3} value={draftNote} onChange={(e) => setDraftNote(e.target.value)} placeholder={"예: 교사 비번 ____ / 3-1반 ____ / 3-2반 ____"} />
+                ) : (
+                  <span className="pf-hint">목록 위에서 메모 비밀번호를 넣어 메모를 열면 여기에 쓸 수 있어요.</span>
+                )}
+              </label>
               <label>분류 (전시실)
                 <input id="pf-category" list="pf-categories" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
                 <datalist id="pf-categories">{data.categories.map((c) => <option key={c} value={c} />)}</datalist>
@@ -275,7 +359,7 @@ export default function PortfolioAdmin() {
             </div>
             <div className="pf-modal-actions">
               <button className="pf-btn" onClick={() => setDraft(null)}>취소</button>
-              <button className="pf-btn primary" disabled={busy || !draft.title.trim() || !draft.url} onClick={saveDraft}>{draft.isNew ? "목록에 추가" : "수정 완료"}</button>
+              <button className="pf-btn primary" disabled={busy || !draft.title.trim() || !draft.url} onClick={() => void saveDraft()}>{draft.isNew ? "목록에 추가" : "수정 완료"}</button>
             </div>
           </section>
         </div>
